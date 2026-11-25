@@ -24,9 +24,15 @@ class EmbeddingSettings:
 
 
 @dataclass(frozen=True)
+class VectorDbSettings:
+    qdrant_url: str
+
+
+@dataclass(frozen=True)
 class Settings:
     heading_validation: HeadingValidationSettings
     embedding: EmbeddingSettings
+    vector_db: VectorDbSettings
 
 
 def load_settings(config_path: Path = CONFIG_PATH) -> Settings:
@@ -43,7 +49,8 @@ def load_settings(config_path: Path = CONFIG_PATH) -> Settings:
     if not 0 <= heading_validation.min_confidence_to_override_rules <= 1:
         raise ValueError("heading_validation.min_confidence_to_override_rules must be between 0 and 1.")
     embedding = EmbeddingSettings(model=_required(raw_settings, "embedding", "model"))
-    return Settings(heading_validation=heading_validation, embedding=embedding)
+    vector_db = VectorDbSettings(qdrant_url=_required(raw_settings, "vector_db", "qdrant_url"))
+    return Settings(heading_validation=heading_validation, embedding=embedding, vector_db=vector_db)
 
 
 def _required(raw_settings: dict, table: str, key: str):

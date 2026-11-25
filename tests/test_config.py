@@ -19,6 +19,9 @@ min_confidence_to_override_rules = 0.7
 
 [embedding]
 model = "BAAI/bge-small-en-v1.5"
+
+[vector_db]
+qdrant_url = "http://localhost:6333"
 """
 
 
@@ -40,6 +43,12 @@ def test_embedding_model_is_read(tmp_path):
     settings = load_settings(write_config(tmp_path, VALID_CONFIG))
 
     assert settings.embedding.model == "BAAI/bge-small-en-v1.5"
+
+
+def test_qdrant_url_is_read(tmp_path):
+    settings = load_settings(write_config(tmp_path, VALID_CONFIG))
+
+    assert settings.vector_db.qdrant_url == "http://localhost:6333"
 
 
 def test_missing_setting_is_named_in_the_error(tmp_path):

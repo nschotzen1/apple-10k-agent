@@ -283,6 +283,15 @@ Each line: the decision, then why.
   development expense" and "total net sales" do not return the income
   statement (p. 32) in the top 5; MD&A p. 27 (which also has R&D $45,765
   and "10%") comes first. Query 2's margin searches are already good.
+- **Adding a filing deletes its old chunks first** (matched by CIK + year +
+  form). Stable ids alone overwrite only matching positions; a re-chunk
+  with fewer chunks would have left stale ones behind.
+- **`ingest.py`: `ingest_filing()` does the work, `main()` only wires it**
+  (settings, `.env`, Qdrant URL from `config.toml`). Tests call
+  `ingest_filing()` with in-memory Qdrant; `main()` is run by hand.
+  `use_jev = true` with no TYPESAFE_API_KEY warns and continues on rules.
+- **`.env` loaded with python-dotenv 1.2.4**: the standard small library
+  for it; only `main()` entry points load it, so tests never read real keys.
 - **Codex works on its own branch in a separate git worktree** for
   well-specified tasks, commits there; Claude reviews the diff and the user
   approves the merge. Keeps design decisions with the user and avoids two

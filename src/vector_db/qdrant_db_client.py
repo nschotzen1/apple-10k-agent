@@ -56,6 +56,10 @@ class QdrantDbClient:
         self._create_collection_if_missing()
 
     def add(self, chunks: list[Chunk], metadata: FilingMetadata) -> None:
+        # Delete the filing's old chunks first: stable ids overwrite matching
+        # positions, but a re-chunk with fewer chunks would leave the rest.
+        same_filing = ChunkFilter(cik=metadata.cik, fiscal_year=metadata.fiscal_year, form_type=metadata.form_type)
+        self._qdrant.delete(self.collection_name, points_selector=_qdrant_filter(same_filing))
         vectors = self._embedding_model.embed([chunk.text for chunk in chunks])
         points = [
             models.PointStruct(

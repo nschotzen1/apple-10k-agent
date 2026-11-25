@@ -85,7 +85,8 @@ def test_first_parts_only_lists_each_unit_once(store):
 
 
 def test_subsections_only_leaves_out_an_items_introduction(store):
-    store.add([chunk(10, "Item 1A introduction: the risks below are not ranked.")], APPLE_2026)
+    introduction = chunk(10, "Item 1A introduction: the risks below are not ranked.")
+    store.add(SAMPLE_CHUNKS + [introduction], APPLE_2026)
 
     listed = store.list_chunks(ChunkFilter(item="1A", first_part_only=True, subsections_only=True))
 
@@ -126,6 +127,20 @@ def test_adding_the_same_filing_again_replaces_rather_than_duplicates(store):
     store.add(SAMPLE_CHUNKS, APPLE_2026)
 
     assert len(store.list_chunks(ChunkFilter(fiscal_year=2026))) == len(SAMPLE_CHUNKS)
+
+
+def test_adding_a_filing_again_with_fewer_chunks_leaves_no_stale_ones(store):
+    # A chunker change can shrink the chunk count; old high positions must go.
+    store.add(SAMPLE_CHUNKS[:2], APPLE_2026)
+
+    assert [stored.chunk for stored in store.list_chunks(ChunkFilter(fiscal_year=2026))] == SAMPLE_CHUNKS[:2]
+
+
+def test_adding_a_filing_leaves_other_filings_untouched(store):
+    store.add([chunk(0, "An older risk.", subsection="Old")], APPLE_2025)
+    store.add(SAMPLE_CHUNKS, APPLE_2026)
+
+    assert len(store.list_chunks(ChunkFilter(fiscal_year=2025))) == 1
 
 
 def test_collection_is_named_after_the_embedding_model(store):
