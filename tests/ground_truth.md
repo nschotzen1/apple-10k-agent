@@ -42,9 +42,15 @@ does not rank them by severity, so the answer must state this rule.
 
 ## Parsing facts observed
 
-- Encoding is Windows-1252, not UTF-8.
-- Page 1 is the table of contents and repeats "Item 1A.", "Item 7.", etc.;
-  the real Item 1A starts on p. 5, Item 7 on p. 24, Item 8 on p. 31.
+- Encoding is ASCII (declared in an `<?xml ... encoding='ASCII'?>` line);
+  characters like "’" are HTML entities. (An earlier browser-saved copy was
+  re-encoded as Windows-1252; replaced by the EDGAR original.)
+- 65 pages split by `<hr style="page-break-after:always">`: an unnumbered
+  cover, an unnumbered table of contents, then printed pages 1-63. The
+  footer "Apple Inc. | 2026 Form 10-K | N" sits at the bottom of each page.
+- The table of contents repeats "Item 1A.", "Item 7.", etc.; the real
+  Item 1A starts on p. 5, Item 7 on p. 24, Item 8 on p. 31.
+- The cover page holds a hidden (`display:none`) Inline XBRL header block.
 - Risk categories are bold (e.g. "Macroeconomic and Industry Risks");
   individual risk headings are bold italic; body text is regular weight.
 - Tables put "$", values and "%" in separate cells; negatives use "(" ")".

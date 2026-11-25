@@ -15,8 +15,11 @@ Each line: the decision, then why.
 - **Answer from the evidence, not the question's assumptions.** Apple's
   margin rose in FY2026 though query 2 asks about "pressure"; the system
   prompt must make the agent say so, then list the pressures Apple cites.
-- **"Top 3 risk factors" = first three in filing order, stated as such.**
-  The 10-K does not rank risks; presenting a severity ranking would be invented.
+- **"Top 3 risk factors": give both, clearly labelled.** First the first three
+  in filing order (cited, stated as the rule, since the 10-K does not rank
+  risks), then the agent's own materiality judgment, marked as judgment with
+  its reasoning. Covers both readings of "top" without passing opinion off
+  as the filing's. (Revised 2026-11-25; was filing order only.)
 - **Compute ratios with the calculator and note the filing's own rounding**
   (R&D 9.56% vs Apple's "10%").
 - **State period and basis for every external figure** (Microsoft's fiscal
@@ -78,7 +81,8 @@ Each line: the decision, then why.
   cross-references, README + example outputs, then the clarity loop. Nothing
   from the decisions above is dropped; only reordered. (Codex review, agreed.)
 - **Test behaviors, not one file per module.**
-- **Known parsing risks to test:** filing is Windows-1252, not UTF-8; the
+- **Known parsing risks to test:** encodings vary (this filing is ASCII with
+  HTML entities; others may be UTF-8 or Windows-1252); the
   table of contents repeats "Item 1A" etc.; blocks at page breaks need the
   right page; SEC tables split "$" and values into separate cells and use
   parentheses for negatives.
@@ -98,6 +102,54 @@ Each line: the decision, then why.
   without keys.
 - **Filing saved as `data/apple_10k_2026.htm`.** It is HTML; matches the
   spec's naming style.
+- **The filing is EDGAR's original bytes, not a browser save.** Taken from
+  the complete submission file (`0000320193-26-000026.txt`), because both a
+  browser save (adds extension markup, re-encodes) and the served `.htm`
+  (SEC's CDN injects a bot-check script) alter it. Verified byte-identical
+  to the served copy minus that script.
+- **File tree (agreed 2026-11-25):** `src/ingestion/` = `filing_block.py`
+  (parser output types), `decoding.py`, `pages.py`, `sections.py`,
+  `filing_parser.py`, `chunker.py`; `src/retrieval/` = `vector_store.py`,
+  `qdrant_store.py`, `embeddings.py`; `src/llm/` = `llm_client.py`,
+  `anthropic_client.py`; plus the spec's `main.py`, `agent.py`, `tools/`,
+  `prompts/`, and `ingest.py`, `config.py`. One concept per file.
+- **Strict TDD.** One behaviour at a time: failing test, then code. Tests use
+  the real filing plus tiny hand-written HTML snippets for edge cases.
+
+## Extensibility
+
+- **Parser outputs blocks, nothing more.** `ParsedFiling` = ordered blocks
+  (heading / paragraph / table) labelled with section, subsection, page and
+  style. Chunking, embedding and storage are separate steps, so a future PDF
+  parser only has to produce the same `ParsedFiling`.
+- **`VectorStore` interface in front of Qdrant** (`add`, `search`). The rest
+  of the code never imports Qdrant; tests use an in-memory store; swapping
+  databases is one new class. Same idea as `LLMClient`.
+- **Core API is `Agent.answer(question) -> Answer`** (text, citations, tool
+  calls, usage), with tool activity reported through a callback. The CLI is
+  a thin wrapper; a web API/UI later is another wrapper. No API layer now:
+  the spec asks for CLI only.
+- **Inline XBRL noted, not used yet.** The filing tags financial facts
+  (e.g. `us-gaap:ResearchAndDevelopmentExpense`); a Phase 2 option for exact
+  figures instead of table parsing.
+
+## Parsing
+
+- **Encoding detected, not assumed: BeautifulSoup's `UnicodeDammit`.** It
+  checks BOM, then the declared charset, then statistical detection; already
+  installed with bs4. The detected encoding is recorded in `ParsedFiling`.
+- **Undecodable bytes: warn and record, don't fail.** Bad bytes become "�",
+  a warning is logged and `has_undecodable_characters` is set; a few garbled
+  characters still leave a 10-K usable.
+- **A declared charset beats UnicodeDammit's windows-1252 fallback.** With
+  one invalid byte, UnicodeDammit drops the declared UTF-8 and silently
+  garbles every non-ASCII character; we decode with the declared charset
+  and replace only the bad bytes. A byte-order mark still wins.
+- **Pages: printed footer number, else none.** Footer numbers are validated
+  (1..N, no gaps/duplicates; warn, don't crash). With no footers, page is
+  `None` and citations use the section only (the spec allows that). Each
+  block records `page_source` so citations never overclaim. Counting CSS
+  page breaks ("approx. page N") is a marked Phase 2 extension point.
 
 ## LLM
 
