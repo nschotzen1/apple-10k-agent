@@ -200,6 +200,13 @@ Each line: the decision, then why.
   never vary with Jev. `TYPESAFE_API_KEY` is optional: without it the rules
   decide alone and say so, so reviewers need no third key. Cost: about
   $0.042 per million input tokens (official docs), output free.
+- **Heading rules tie-break: the sentence rule wins.** If "italic" and
+  "full sentence ending in '.'" disagree and there is no Jev answer, the
+  sentence rule decides (it reflects what a risk heading is; italic is one
+  filer's habit), with a warning. If the rules disagree and Jev answered,
+  Jev decides at any confidence: the threshold protects a confident rule
+  answer, and there is none. Live check: rules and Jev agree on all 33
+  Item 1A headings, 3 runs out of 3, no warnings.
 - **Codex works on its own branch in a separate git worktree** for
   well-specified tasks, commits there; Claude reviews the diff and the user
   approves the merge. Keeps design decisions with the user and avoids two
