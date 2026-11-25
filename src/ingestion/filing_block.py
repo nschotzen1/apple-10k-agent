@@ -32,6 +32,9 @@ class Block:
     # Item 1A, one MD&A heading in Item 7, one Note or statement in Item 8.
     # Filled in by subsections.label_subsections; None elsewhere.
     subsection: str | None = None
+    # Item 1A only: the category title the risk falls under, e.g. "Business
+    # Risks", so risks can be listed grouped by category.
+    risk_category: str | None = None
 
 
 @dataclass(frozen=True)

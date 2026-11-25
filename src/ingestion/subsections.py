@@ -1,5 +1,7 @@
 """Label each block with the unit inside its section that a citation should name.
 
+Also records, in Item 1A, the risk category each block falls under.
+
 Each Item has its own rule for which headings start a subsection, because
 their headings mean different things: in Item 1A a heading may be a whole
 risk or just a category title; in Item 8 most headings are inner headings
@@ -35,17 +37,23 @@ def label_subsections(blocks: list[Block], heading_roles: dict[int, HeadingRole]
     labelled_blocks = []
     current_section = None
     current_subsection = None
+    current_risk_category = None
     for index, block in enumerate(blocks):
         if block.section != current_section:
             current_section = block.section
             current_subsection = None
+            current_risk_category = None
         if block.kind == BlockKind.HEADING:
+            if heading_roles.get(index) == HeadingRole.RISK_CATEGORY:
+                current_risk_category = block.text
             change = _subsection_change(block, heading_roles.get(index))
             if change == SubsectionChange.START:
                 current_subsection = block.text
             elif change == SubsectionChange.END:
                 current_subsection = None
-        labelled_blocks.append(replace(block, subsection=current_subsection))
+        labelled_blocks.append(
+            replace(block, subsection=current_subsection, risk_category=current_risk_category)
+        )
     return labelled_blocks
 
 

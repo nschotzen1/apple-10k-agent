@@ -131,3 +131,19 @@ def test_risk_category_ends_the_previous_risk_factor():
     labelled = label_subsections(blocks, roles)
 
     assert [block.subsection for block in labelled] == ["The Company faces risk A.", "The Company faces risk A.", None]
+
+
+def test_risk_factor_blocks_carry_their_risk_category(labelled_blocks):
+    heading_block = next(block for block in labelled_blocks if block.text == FIRST_RISK_HEADING)
+    body = block_after(labelled_blocks, FIRST_RISK_HEADING)
+    last_risk = next(block for block in labelled_blocks if block.text.startswith("The price of the Company’s stock"))
+
+    assert heading_block.risk_category == "Macroeconomic and Industry Risks"
+    assert body.risk_category == "Macroeconomic and Industry Risks"
+    assert last_risk.risk_category == "General Risks"
+
+
+def test_risk_category_does_not_carry_outside_item_1a(labelled_blocks):
+    gross_margin = next(block for block in labelled_blocks if block.text == "Gross Margin")
+
+    assert gross_margin.risk_category is None
