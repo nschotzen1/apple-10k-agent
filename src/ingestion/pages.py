@@ -82,26 +82,29 @@ def _finish_page(elements: list[Tag]) -> Page:
     text_elements = [element for element in elements if _text_of(element)]
     if not text_elements:
         return Page(label=None, elements=elements)
-    last_line_element = text_elements[-1]
-    footer = last_line_element
-    while True:
-        children = [child for child in footer.find_all(recursive=False) if _text_of(child)]
-        if not children:
-            break
-        child = children[-1]
-        if _page_label(_text_of(footer)) and not _page_label(_text_of(child)):
-            break
-        # Inline children can hold only part of a footer line.
-        if child.name not in ("div", "p") and _text_of(child) != _text_of(footer):
-            break
-        footer = child
+    footer = _innermost_footer_line(text_elements[-1])
     label = _page_label(_text_of(footer))
     if label is None:
         return Page(label=None, elements=elements)
-    if footer is last_line_element:
-        return Page(label=label, elements=[element for element in elements if element is not footer])
-    footer.decompose()
-    return Page(label=label, elements=elements)
+    # extract() removes a footer nested inside a wrapper; the filter removes
+    # one that is itself a top-level element of the page.
+    footer.extract()
+    return Page(label=label, elements=[element for element in elements if element is not footer])
+
+
+def _innermost_footer_line(last_element: Tag) -> Tag:
+    """The smallest div/p at the end of last_element that is a footer line on its own.
+
+    Some filers wrap body text and the footer in one element; removing the
+    whole wrapper would lose the body text. Only div/p are stepped into:
+    an inline span can hold part of a line ("Apple | <span>1</span>").
+    """
+    footer = last_element
+    while True:
+        line_children = [child for child in footer.find_all(["div", "p"], recursive=False) if _text_of(child)]
+        if not line_children or _page_label(_text_of(line_children[-1])) is None:
+            return footer
+        footer = line_children[-1]
 
 
 def _page_label(line: str) -> str | None:
