@@ -216,6 +216,28 @@ Each line: the decision, then why.
   per financial statement, Note, or auditor's report (inner Note headings
   don't split it; the auditor's reports would otherwise fall under Note
   14). Other Items: none yet. A citation can then name the exact unit.
+- **Pipeline configuration: fixed step order in code, optional behaviour in
+  `config.toml`** (like `use_jev`). Steps depend on each other (classify
+  needs sections, subsections need roles), so a configurable order could be
+  invalid and would need a step registry nobody needs yet.
+- **Embedding model: `BAAI/bge-small-en-v1.5` via fastembed.** 384-number
+  vectors, ~70 MB, fast on CPU, widely used for retrieval. It reads at most
+  512 tokens and silently cuts off the rest, so chunk size follows it.
+  Rejected: nomic-embed-text-v1.5 (8,192 tokens, fewer splits, but ~500 MB,
+  slower, needs query/document prefixes, and long chunks match less sharply).
+- **Chunk limit is in tokens, measured with the model's own tokenizer,** not
+  words: numbers and tables tokenize unevenly. Over-limit text is split at
+  paragraph, then sentence boundaries; big tables by rows with the header
+  repeated. A test checks every real chunk fits.
+- **Every chunk starts with a label prefix** ("Item 1A. Risk Factors > risk
+  heading (part 2 of 3)"), embedded with the text, so a split part still
+  says what it belongs to.
+- **Chunk text and labels live in the Qdrant payload** (no separate text
+  store): `text`, `section`, `subsection`, `risk_category`, `part`,
+  `parts_total`, `position`, pages, and filing fields. Stable ids (accession
+  number + position) so re-ingesting overwrites. Payload indexes allow
+  filter-only queries (scroll), e.g. listing the risk factors in filing
+  order without any vector search.
 - **Codex works on its own branch in a separate git worktree** for
   well-specified tasks, commits there; Claude reviews the diff and the user
   approves the merge. Keeps design decisions with the user and avoids two

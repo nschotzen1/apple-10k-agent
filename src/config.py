@@ -19,8 +19,14 @@ class HeadingValidationSettings:
 
 
 @dataclass(frozen=True)
+class EmbeddingSettings:
+    model: str
+
+
+@dataclass(frozen=True)
 class Settings:
     heading_validation: HeadingValidationSettings
+    embedding: EmbeddingSettings
 
 
 def load_settings(config_path: Path = CONFIG_PATH) -> Settings:
@@ -36,7 +42,8 @@ def load_settings(config_path: Path = CONFIG_PATH) -> Settings:
     )
     if not 0 <= heading_validation.min_confidence_to_override_rules <= 1:
         raise ValueError("heading_validation.min_confidence_to_override_rules must be between 0 and 1.")
-    return Settings(heading_validation=heading_validation)
+    embedding = EmbeddingSettings(model=_required(raw_settings, "embedding", "model"))
+    return Settings(heading_validation=heading_validation, embedding=embedding)
 
 
 def _required(raw_settings: dict, table: str, key: str):

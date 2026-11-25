@@ -16,6 +16,9 @@ VALID_CONFIG = """
 use_jev = true
 jev_model = "jev-1.14.0"
 min_confidence_to_override_rules = 0.7
+
+[embedding]
+model = "BAAI/bge-small-en-v1.5"
 """
 
 
@@ -31,6 +34,12 @@ def test_heading_validation_values_are_read(tmp_path):
     assert settings.heading_validation.use_jev is True
     assert settings.heading_validation.jev_model == "jev-1.14.0"
     assert settings.heading_validation.min_confidence_to_override_rules == 0.7
+
+
+def test_embedding_model_is_read(tmp_path):
+    settings = load_settings(write_config(tmp_path, VALID_CONFIG))
+
+    assert settings.embedding.model == "BAAI/bge-small-en-v1.5"
 
 
 def test_missing_setting_is_named_in_the_error(tmp_path):
