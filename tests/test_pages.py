@@ -3,6 +3,7 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 
 from ingestion.decoding import decode_filing
+from ingestion.filing_parser import load_document
 from ingestion.pages import Page, page_label_problems, split_into_pages
 
 FILING_PATH = Path(__file__).parent.parent / "data" / "apple_10k_2026.htm"
@@ -10,7 +11,7 @@ PAGE_BREAK_AFTER = '<hr style="page-break-after:always">'
 
 
 def parse_html(html: str) -> BeautifulSoup:
-    return BeautifulSoup(html, "lxml")
+    return load_document(html)
 
 
 def parse_real_filing() -> BeautifulSoup:
