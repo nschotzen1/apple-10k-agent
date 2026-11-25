@@ -21,6 +21,9 @@ class Block:
     text: str
     # Printed page number as text ("63"), or None on unnumbered pages.
     page_label: str | None
+    # The 10-K Item heading the block falls under, e.g. "Item 1A. Risk
+    # Factors". Filled in by sections.label_sections after parsing.
+    section: str | None = None
 
 
 @dataclass(frozen=True)

@@ -32,6 +32,25 @@ does not rank them by severity, so the answer must state this rule.
 | Related risk-factor text | "aggressive price competition, downward pressure on gross margins" (p. 7); new tariffs (p. 6); component supply and price increases (p. 9) | Item 1A |
 | Microsoft "current" gross margin | Fetched at run time via Tavily; Microsoft's fiscal year ends June 30, so the answer must state the period and basis (annual / quarter / TTM) | web |
 
+## Item 1A heading structure (for the heading classifier)
+
+33 headings between "Item 1A. Risk Factors" (p. 5) and "Item 1B." (p. 20):
+5 risk categories and 28 individual risk factors. Used to measure the
+rules and Jev. Source: Codex recon, re-checked against the raw HTML by
+full heading text (status: awaiting the user's spot-check).
+
+| Risk category (bold, not italic, no final ".") | Page | Risks under it |
+|---|---|---|
+| Macroeconomic and Industry Risks | 6 | 3 |
+| Business Risks | 8 | 14 |
+| Legal and Regulatory Compliance Risks | 14 | 5 |
+| Financial Risks | 18 | 5 |
+| General Risks | 19 | 1 |
+
+All 28 individual risk headings are bold italic full sentences ending in
+"."; the last is "The price of the Company's stock is subject to
+volatility." (p. 19).
+
 ## Findings that shape the agent
 
 1. Compute R&D % with the calculator (9.56%) and mention Apple's rounded 10%.

@@ -109,10 +109,26 @@ Each line: the decision, then why.
   to the served copy minus that script.
 - **File tree (agreed 2026-11-25):** `src/ingestion/` = `filing_block.py`
   (parser output types), `decoding.py`, `pages.py`, `sections.py`,
-  `filing_parser.py`, `chunker.py`; `src/retrieval/` = `vector_store.py`,
-  `qdrant_store.py`, `embeddings.py`; `src/llm/` = `llm_client.py`,
-  `anthropic_client.py`; plus the spec's `main.py`, `agent.py`, `tools/`,
+  `filing_parser.py`, `heading_classifier.py`, `chunker.py`;
+  `src/retrieval/` = `vector_store.py`, `qdrant_store.py`, `embeddings.py`;
+  `src/llm_clients/` = `llm_client.py` (chat interface), `anthropic_client.py`,
+  `jev_client.py`; plus the spec's `main.py`, `agent.py`, `tools/`,
   `prompts/`, and `ingest.py`, `config.py`. One concept per file.
+- **`src/llm_clients/` holds every external model client, usable anywhere**
+  (was `src/llm/`). Jev classifies rather than chats, so it does not
+  implement the chat `LLMClient` interface; it just lives beside it.
+- **Settings in `config.toml` (repo root), loaded by `src/config.py` into
+  one read-only settings object.** Tunable choices are edited in one
+  readable file, not code; Python 3.11's `tomllib` needs no dependency.
+  Secrets stay in `.env`. Facts about the HTML format (footer length, bold
+  weight) stay as code constants: they describe documents, nobody tunes
+  them. Settings are added as each feature needs them, not up front.
+- **Jev is switchable: `use_jev` in `config.toml`.** If on but no key is
+  set, rules decide alone and a warning is logged; no crash.
+- **Jev override threshold 0.7, provisional.** Measured: 33/33 correct in
+  3 runs, correct answers never below 0.74; rules and Jev agreed on all 33,
+  so the threshold is untested on real disagreements.
+- **Tavily key: free tier, no pay-as-you-go.** User is creating it.
 - **Strict TDD.** One behaviour at a time: failing test, then code. Tests use
   the real filing plus tiny hand-written HTML snippets for edge cases.
 
