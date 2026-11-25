@@ -28,6 +28,10 @@ class Block:
     # The 10-K Item heading the block falls under, e.g. "Item 1A. Risk
     # Factors". Filled in by sections.label_sections after parsing.
     section: str | None = None
+    # The unit inside the section a citation should name: one risk factor in
+    # Item 1A, one MD&A heading in Item 7, one Note or statement in Item 8.
+    # Filled in by subsections.label_subsections; None elsewhere.
+    subsection: str | None = None
 
 
 @dataclass(frozen=True)

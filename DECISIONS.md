@@ -207,6 +207,15 @@ Each line: the decision, then why.
   Jev decides at any confidence: the threshold protects a confident rule
   answer, and there is none. Live check: rules and Jev agree on all 33
   Item 1A headings, 3 runs out of 3, no warnings.
+- **Ingestion steps run in a fixed order in `ingest.py`:** parse -> sections
+  -> classify headings -> subsections -> chunk -> embed -> store. Each step
+  is blocks in, blocks out, and tested on its own. `parse_filing` stays a
+  pure HTML -> blocks step (heading classification needs Jev and settings).
+- **Subsections, per Item:** Item 1A = one per risk factor (category titles
+  end a risk, start nothing); Item 7 = one per MD&A heading; Item 8 = one
+  per financial statement, Note, or auditor's report (inner Note headings
+  don't split it; the auditor's reports would otherwise fall under Note
+  14). Other Items: none yet. A citation can then name the exact unit.
 - **Codex works on its own branch in a separate git worktree** for
   well-specified tasks, commits there; Claude reviews the diff and the user
   approves the merge. Keeps design decisions with the user and avoids two
