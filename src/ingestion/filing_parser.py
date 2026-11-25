@@ -20,7 +20,7 @@ BLOCK_TAGS = ["div", "p", "table"]
 # CSS font-weight 600 and above renders as bold.
 MIN_BOLD_FONT_WEIGHT = 600
 
-FONT_WEIGHT_PATTERN = re.compile(r"font-weight:\s*(\d+|bold)")
+FONT_WEIGHT_PATTERN = re.compile(r"font-weight:\s*(\d+|bold|normal)")
 WHITESPACE_RUN = re.compile(r"\s+")
 
 
@@ -120,5 +120,7 @@ def _is_bold(string: NavigableString) -> bool:
         match = FONT_WEIGHT_PATTERN.search(ancestor.get("style", "")) if isinstance(ancestor, Tag) else None
         if match:
             weight = match.group(1)
-            return weight == "bold" or int(weight) >= MIN_BOLD_FONT_WEIGHT
+            return weight == "bold" or (weight.isdigit() and int(weight) >= MIN_BOLD_FONT_WEIGHT)
+        if isinstance(ancestor, Tag) and ancestor.name in ("b", "strong"):
+            return True
     return False
