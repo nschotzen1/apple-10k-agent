@@ -4,7 +4,7 @@ import pytest
 
 from ingestion.filing_block import Block, BlockKind
 from ingestion.filing_parser import parse_filing
-from ingestion.sections import FRONT_MATTER_SECTION, label_sections
+from ingestion.sections import FRONT_MATTER_SECTION, item_number, label_sections
 
 FILING_PATH = Path(__file__).parent.parent / "data" / "apple_10k_2026.htm"
 RISK_FACTORS = "Item 1A. Risk Factors"
@@ -114,3 +114,7 @@ def test_labelling_keeps_text_kind_and_page():
     labelled = label_sections([heading("Item 7. MD&A"), original])[1]
 
     assert (labelled.kind, labelled.text, labelled.page_label) == (original.kind, original.text, original.page_label)
+
+
+def test_item_number_is_read_from_the_section_title():
+    assert [item_number(title) for title in [RISK_FACTORS, "ITEM 7. MD&A", FRONT_MATTER_SECTION, None]] == ["1A", "7", None, None]

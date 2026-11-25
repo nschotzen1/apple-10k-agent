@@ -14,8 +14,7 @@ from enum import Enum
 
 from ingestion.filing_block import Block, BlockKind
 from ingestion.heading_classifier import HeadingRole
-
-ITEM_NUMBER_PATTERN = re.compile(r"^item\s+(\d+[a-z]?)\.", re.IGNORECASE)
+from ingestion.sections import item_number
 
 # Item 8's top-level units: the five financial statements ("CONSOLIDATED
 # BALANCE SHEETS"), the Notes ("Note 8 – Income Taxes"), and the auditor's
@@ -60,18 +59,13 @@ def label_subsections(blocks: list[Block], heading_roles: dict[int, HeadingRole]
 def _subsection_change(heading: Block, risk_heading_role: HeadingRole | None) -> SubsectionChange:
     if heading.text == heading.section:
         return SubsectionChange.KEEP  # the Item's own title
-    item_number = _item_number(heading.section)
-    if item_number == "1A":
+    heading_item = item_number(heading.section)
+    if heading_item == "1A":
         # A category title ends the previous risk; it is not a risk itself.
         return SubsectionChange.START if risk_heading_role == HeadingRole.RISK_FACTOR else SubsectionChange.END
-    if item_number == "7":
+    if heading_item == "7":
         return SubsectionChange.START
-    if item_number == "8":
+    if heading_item == "8":
         is_unit_title = FINANCIAL_STATEMENTS_UNIT_PATTERN.match(heading.text)
         return SubsectionChange.START if is_unit_title else SubsectionChange.KEEP
     return SubsectionChange.KEEP
-
-
-def _item_number(section: str | None) -> str | None:
-    match = ITEM_NUMBER_PATTERN.match(section) if section else None
-    return match.group(1).upper() if match else None

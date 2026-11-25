@@ -44,6 +44,7 @@ def test_embeddings_have_384_numbers_each(embedding_model):
     vectors = embedding_model.embed(["Total net sales", "Research and development"])
 
     assert [len(vector) for vector in vectors] == [384, 384]
+    assert embedding_model.vector_size == 384
 
 
 def test_similar_meaning_gives_closer_vectors(embedding_model):

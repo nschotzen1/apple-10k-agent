@@ -1,0 +1,11 @@
+# Qdrant vector database for the 10-K index. Start: docker compose up -d
+services:
+  qdrant:
+    # Pinned: the qdrant-client in requirements.txt (1.20.0) should match the
+    # server's minor version. Bump both together.
+    image: qdrant/qdrant:v1.20.0
+    ports:
+      - "6333:6333"   # HTTP API (used by qdrant-client)
+    volumes:
+      # The index survives container restarts; delete the folder to rebuild.
+      - ./qdrant_storage:/qdrant/storage

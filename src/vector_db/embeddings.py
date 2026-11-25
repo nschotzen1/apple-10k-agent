@@ -11,7 +11,10 @@ from tokenizers import Tokenizer
 
 class EmbeddingModel:
     def __init__(self, model_name: str):
+        self.model_name = model_name
         self._model = TextEmbedding(model_name)
+        # Numbers per vector (384 for bge-small); the store sizes its collection by it.
+        self.vector_size: int = self._model.embedding_size
         model_tokenizer = self._model.model.tokenizer
         self.max_tokens: int = model_tokenizer.truncation["max_length"]
         # A separate copy with truncation off: the model's own tokenizer

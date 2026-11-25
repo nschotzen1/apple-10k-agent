@@ -16,7 +16,7 @@ FRONT_MATTER_SECTION = "Cover page and front matter"
 
 # "Item 1A. Risk Factors": the Item number, an optional letter, then a period.
 # Case-insensitive because other filers write "ITEM 1A.".
-ITEM_HEADING_PATTERN = re.compile(r"^item\s+\d+[a-z]?\.", re.IGNORECASE)
+ITEM_HEADING_PATTERN = re.compile(r"^item\s+(\d+[a-z]?)\.", re.IGNORECASE)
 
 # "PART II" is a divider between Items, not content of the Item before it.
 PART_HEADING_PATTERN = re.compile(r"^part\s+[ivx]+$", re.IGNORECASE)
@@ -36,3 +36,13 @@ def label_sections(blocks: list[Block]) -> list[Block]:
                 current_section = None
         labelled_blocks.append(replace(block, section=current_section))
     return labelled_blocks
+
+
+def item_number(section: str | None) -> str | None:
+    """The Item number, e.g. "1A" for "Item 1A. Risk Factors"; None for front matter or signatures.
+
+    Callers filter and follow cross-references ("Part I, Item 1A") by this
+    number rather than by the exact Item title.
+    """
+    match = ITEM_HEADING_PATTERN.match(section) if section else None
+    return match.group(1).upper() if match else None

@@ -10,3 +10,6 @@ __pycache__/
 
 # The original task PDF stays local; the reviewers already have it.
 assignment/
+
+# Qdrant data from docker compose (rebuilt by running ingest).
+qdrant_storage/

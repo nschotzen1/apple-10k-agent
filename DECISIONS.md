@@ -265,6 +265,24 @@ Each line: the decision, then why.
 - **Qdrant runs from `docker-compose.yml`, pinned version, with a data
   volume.** Tests use Qdrant's in-memory mode where it supports what we
   need; otherwise they need the Docker instance and are skipped without it.
+- **The store owns the embedding model**: it embeds chunks on `add` and
+  the question on `search`, so both sides always use the same model.
+- **Collection named after the embedding model** (`filings__bge-small-en-v1.5`):
+  vectors from different models can't be compared, so changing the model
+  starts a new collection. Tests use the prefix `test_filings`, because
+  sample chunks share ids with Apple's real ones and would overwrite them.
+- **Chunks carry `item` ("1A", "7") for filtering**, so callers and
+  cross-references need not know exact Item titles. `subsections_only`
+  leaves out an Item's introduction, so Item 1A + first parts lists exactly
+  the 28 risk factors.
+- **Qdrant server v1.20.0 + qdrant-client 1.20.0**, matching minor versions,
+  both over two weeks old (v1.20.2 was 9 days old). In-memory mode supports
+  filters, ordering, counts and hybrid RRF, so tests need no Docker; one
+  test also runs against the server when it is up.
+- **Evidence for Phase 2 BM25 (observed, dense-only search):** "research and
+  development expense" and "total net sales" do not return the income
+  statement (p. 32) in the top 5; MD&A p. 27 (which also has R&D $45,765
+  and "10%") comes first. Query 2's margin searches are already good.
 - **Codex works on its own branch in a separate git worktree** for
   well-specified tasks, commits there; Claude reviews the diff and the user
   approves the merge. Keeps design decisions with the user and avoids two
