@@ -64,9 +64,13 @@ def test_income_statement_is_one_table_on_page_32_with_rd_and_net_sales(real_fil
         if block.kind == BlockKind.TABLE and "Research and development" in block.text and "Total net sales" in block.text
     )
 
+    # Whole rows, so a value attached to the wrong row or year would fail.
+    # Columns are FY2026, FY2025, FY2024 (see the header row).
+    rows = income_statement.text.split("\n")
     assert income_statement.page_label == "32"
-    assert "45,765" in income_statement.text
-    assert "478,834" in income_statement.text
+    assert "September 26, 2026 | September 27, 2025 | September 28, 2024" in rows
+    assert "Research and development | 45,765 | 34,550 | 31,370" in rows
+    assert "Total net sales | 478,834 | 416,161 | 391,035" in rows
 
 
 def test_hidden_xbrl_header_is_not_a_block(real_filing_blocks):

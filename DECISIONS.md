@@ -147,7 +147,8 @@ Each line: the decision, then why.
   and replace only the bad bytes. A byte-order mark still wins.
 - **Page boundary = any element styled `page-break-before/after: always`,**
   not the `<hr>` tag: the CSS is what makes it a break, and other filers put
-  it on `<div>`/`<p>`. One function, easy to change.
+  it on `<div>`/`<p>`. One function, easy to change. Known limit: only
+  `<body>`'s direct children are checked (true for Apple; 0 nested breaks).
 - **Page label = last short line before the break, ending in a label** (a
   bare "63" or "... | 63"). Stored as text, not int, so "F-1" or "ii" can be
   added later without changing types. Only numeric labels are built now
@@ -171,10 +172,22 @@ Each line: the decision, then why.
   The user has both keys; the agent loop stays provider-neutral.
 - **Print token usage and estimated cost per role after each answer.**
   Makes the cost side of the two-model split visible.
-- **Jev AI (cheap yes/no + probability) deferred.** Candidate later for an
-  optional "is the evidence sufficient?" check, only if testing shows the
-  agent answers when the 10-K doesn't contain the answer. Not added up front:
-  extra key for reviewers, unknown dependency, unproven need.
+- **Jev (TypeSafe) validates heading classification at ingestion** (decided
+  2026-11-25; replaces "Jev deferred"). Italic alone is too flaky to decide
+  "risk category vs individual risk", which query 1 depends on. Rules
+  propose (italic, and full sentence ending in "." vs short title), Jev's
+  Choice question checks every heading in one call; disagreements are
+  logged, Jev wins only above a confidence threshold. The threshold is
+  measured on the 33 known Item 1A headings (5 categories, 28 risks), not
+  guessed: Jev publishes no accuracy figures. Model pinned to `jev-1.14.0`
+  (`jev-latest` moves). Results are stored at ingestion so chat answers
+  never vary with Jev. `TYPESAFE_API_KEY` is optional: without it the rules
+  decide alone and say so, so reviewers need no third key. Cost: about
+  $0.042 per million input tokens (official docs), output free.
+- **Codex works on its own branch in a separate git worktree** for
+  well-specified tasks, commits there; Claude reviews the diff and the user
+  approves the merge. Keeps design decisions with the user and avoids two
+  agents writing to one branch.
 - **HTML parser (lxml), with `XMLParsedAsHTMLWarning` silenced.** EDGAR
   files start with an `<?xml?>` line, which triggers the warning, but the
   HTML parser reads them correctly and tolerates the malformed markup some
