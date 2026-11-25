@@ -1,0 +1,117 @@
+# Decisions
+
+Each line: the decision, then why.
+
+## Where we are (2026-11-25)
+
+- Done: all decisions below; Step 0 ground truth in `tests/ground_truth.md`
+  (user to spot-check pages 6-7, 27, 32 in the browser).
+- Next: Phase 1, step 1 - the filing parser (`src/ingestion/filing_parser.py`)
+  with tests against the real filing. `.venv` exists (Python 3.11) with
+  beautifulsoup4 + lxml; no requirements.txt yet.
+
+## Answer behavior (from the ground truth)
+
+- **Answer from the evidence, not the question's assumptions.** Apple's
+  margin rose in FY2026 though query 2 asks about "pressure"; the system
+  prompt must make the agent say so, then list the pressures Apple cites.
+- **"Top 3 risk factors" = first three in filing order, stated as such.**
+  The 10-K does not rank risks; presenting a severity ranking would be invented.
+- **Compute ratios with the calculator and note the filing's own rounding**
+  (R&D 9.56% vs Apple's "10%").
+- **State period and basis for every external figure** (Microsoft's fiscal
+  year ends June 30; annual vs quarter vs TTM).
+- **Cross-reference following moves up in priority.** Query 2's MD&A margin
+  sentence points to Item 1A for the reasons.
+
+## Setup
+
+- **Dedicated repo, clean history.** The submission is a GitHub link; the old
+  sandbox's history contains unrelated take-homes.
+- **Use the latest Apple 10-K (FY2026), not the FY2023 example file.** The spec
+  says "latest 10-K"; the 2023 filename is only an example. Note it in the README.
+- **Our own tool-calling loop, no LangChain/LlamaIndex.** Small enough to
+  explain line by line; no framework behaviour to defend.
+- **Aim for all four bonuses** (structured tables, page citations, planning
+  step, cross-reference following). Cross-references is the largest; build last.
+
+## Retrieval
+
+- **Use RAG, not the whole 10-K in context.** The agent calls the LLM several
+  times per question, so retrieval is roughly 10-25x cheaper; small focused
+  context is more accurate; retrieved chunks are an auditable evidence trail;
+  and it scales to many filings. Whole-document context stays a possible
+  evaluation baseline only.
+- **Design for many filings, not just Apple FY2026.** Every chunk carries
+  company (CIK), accession number, fiscal year, filing date, form type and
+  source URL; searches filter on them.
+- **Qdrant in Docker Compose, pinned version.** Native dense + BM25 + RRF +
+  metadata filters, free license, one light container. Rejected:
+  Elasticsearch (native RRF is a paid tier), OpenSearch (fine, but heavier to
+  run), Postgres+pgvector (its full-text ranking isn't BM25), Chroma (hybrid
+  search not available locally). Second opinion from Codex agreed.
+- **Hybrid search: dense vectors + BM25, fused with RRF.** Financial questions
+  use exact terms ("Research and development", "Total net sales") that pure
+  vector search can miss.
+- **Local embeddings via `fastembed`.** No extra API key for reviewers;
+  deterministic; same library produces the BM25 sparse vectors for Qdrant.
+- **Chunk by document structure, not by page.** Section (Item) -> subsection
+  (e.g. one risk factor) -> paragraphs; each table is one whole chunk rendered
+  as markdown with its headers. Page is a label: this filing has a
+  "Form 10-K | N" footer on all 63 pages, so page citations are real. Filings
+  without footers fall back to section-only citations.
+- **To verify when building:** the Qdrant version needed for BM25, and
+  whether `QdrantClient(":memory:")` supports the hybrid query (would let
+  tests run without Docker).
+
+## Build order
+
+- **Step 0: write the ground truth before code.** Expected facts for both
+  required queries (values, headings, pages) read from the filing by hand;
+  every later step is checked against it.
+- **Phase 1: thin end-to-end slice first.** Parser -> chunker -> Qdrant
+  (dense only) -> document_qa, tavily, calculator -> one Anthropic adapter,
+  one model -> agent loop -> minimal CLI -> run both queries vs ground truth.
+  Proves the required answers before investing in infrastructure.
+- **Phase 2: improve, each change justified by an observed failure.** Hybrid
+  BM25, table extraction, planner + two model roles, OpenAI adapter + cost,
+  cross-references, README + example outputs, then the clarity loop. Nothing
+  from the decisions above is dropped; only reordered. (Codex review, agreed.)
+- **Test behaviors, not one file per module.**
+- **Known parsing risks to test:** filing is Windows-1252, not UTF-8; the
+  table of contents repeats "Item 1A" etc.; blocks at page breaks need the
+  right page; SEC tables split "$" and values into separate cells and use
+  parentheses for negatives.
+
+## Structure and tooling
+
+- **Keep every file name the assignment specifies** (`src/agent.py`,
+  `src/tools/document_qa.py`, `prompts/system_prompt.txt`, ...). Reviewers
+  will compare against it; extra files are one concept each.
+- **A calculator tool.** LLMs slip on arithmetic; the trace then shows the
+  inputs and result of "R&D / revenue", which is auditable.
+- **Indexing is a separate command (`src/ingest.py`).** It is slow and runs
+  once per filing; chatting is fast and frequent. `main.py` says "run ingest
+  first" if the index is empty.
+- **Two kinds of tests.** Offline unit tests per module (real filing, fake
+  LLM) run every step; `tests/test_queries.py` hits real APIs and is skipped
+  without keys.
+- **Filing saved as `data/apple_10k_2026.htm`.** It is HTML; matches the
+  spec's naming style.
+
+## LLM
+
+- **Two model roles: a cheap `PLANNER_MODEL` and a strong `AGENT_MODEL`.**
+  Planning needs no retrieved text, so a cheap model does it well (and it is
+  the "planning step" bonus); tool use and the cited answer depend on
+  retrieval quality, which is what's graded, so they get the strong model.
+- **Both roles default to the same model, each overridable per run by flag.**
+  Works with one key; the cost/quality trade is a config change, not code.
+- **Anthropic and OpenAI adapters behind one small `LLMClient` interface.**
+  The user has both keys; the agent loop stays provider-neutral.
+- **Print token usage and estimated cost per role after each answer.**
+  Makes the cost side of the two-model split visible.
+- **Jev AI (cheap yes/no + probability) deferred.** Candidate later for an
+  optional "is the evidence sufficient?" check, only if testing shows the
+  agent answers when the 10-K doesn't contain the answer. Not added up front:
+  extra key for reviewers, unknown dependency, unproven need.
