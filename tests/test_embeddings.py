@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from retrieval.embeddings import EmbeddingModel
+from vector_db.embeddings import EmbeddingModel
 
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
 

@@ -110,7 +110,7 @@ Each line: the decision, then why.
 - **File tree (agreed 2026-11-25):** `src/ingestion/` = `filing_block.py`
   (parser output types), `decoding.py`, `pages.py`, `sections.py`,
   `filing_parser.py`, `heading_classifier.py`, `chunker.py`;
-  `src/retrieval/` = `vector_store.py`, `qdrant_store.py`, `embeddings.py`;
+  `src/vector_db/` = `embeddings.py`, `vector_store.py`, `qdrant_store.py`;
   `src/llm_clients/` = `llm_client.py` (chat interface), `anthropic_client.py`,
   `jev_client.py`; plus the spec's `main.py`, `agent.py`, `tools/`,
   `prompts/`, and `ingest.py`, `config.py`. One concept per file.
@@ -248,6 +248,10 @@ Each line: the decision, then why.
 - **Phase 2 table work, noted:** adjacent tables can share one year header
   (MD&A gross margin % table has no year row of its own); carry headers
   across, and merge "$"/"%" cells into their values.
+- **Folder `src/vector_db/` (was `retrieval/`):** the embedding model,
+  the store interface and the Qdrant client. Ingestion writes to it and the
+  document_qa tool reads from it, with the same model on both sides;
+  "retrieval" named only the reading side. Chosen by the user.
 - **Codex works on its own branch in a separate git worktree** for
   well-specified tasks, commits there; Claude reviews the diff and the user
   approves the merge. Keeps design decisions with the user and avoids two

@@ -9,7 +9,7 @@ from ingestion.filing_parser import parse_filing
 from ingestion.heading_classifier import classify_risk_headings
 from ingestion.sections import label_sections
 from ingestion.subsections import label_subsections
-from retrieval.embeddings import EmbeddingModel
+from vector_db.embeddings import EmbeddingModel
 
 FILING_PATH = Path(__file__).parent.parent / "data" / "apple_10k_2026.htm"
 RISK_FACTORS = "Item 1A. Risk Factors"
