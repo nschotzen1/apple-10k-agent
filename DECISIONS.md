@@ -145,11 +145,19 @@ Each line: the decision, then why.
   one invalid byte, UnicodeDammit drops the declared UTF-8 and silently
   garbles every non-ASCII character; we decode with the declared charset
   and replace only the bad bytes. A byte-order mark still wins.
+- **Page boundary = any element styled `page-break-before/after: always`,**
+  not the `<hr>` tag: the CSS is what makes it a break, and other filers put
+  it on `<div>`/`<p>`. One function, easy to change.
+- **Page label = last short line before the break, ending in a label** (a
+  bare "63" or "... | 63"). Stored as text, not int, so "F-1" or "ii" can be
+  added later without changing types. Only numeric labels are built now
+  (YAGNI); other filers' formats not checked yet, by choice.
 - **Pages: printed footer number, else none.** Footer numbers are validated
   (1..N, no gaps/duplicates; warn, don't crash). With no footers, page is
-  `None` and citations use the section only (the spec allows that). Each
-  block records `page_source` so citations never overclaim. Counting CSS
-  page breaks ("approx. page N") is a marked Phase 2 extension point.
+  `None` and citations use the section only (the spec allows that). Counting
+  CSS page breaks ("approx. page N") is a Phase 2 extension point; it will
+  add a `page_source` field so citations never overclaim. Not added yet:
+  with only "footer" or "none", `label is None` already says it.
 
 ## LLM
 
@@ -167,3 +175,8 @@ Each line: the decision, then why.
   optional "is the evidence sufficient?" check, only if testing shows the
   agent answers when the 10-K doesn't contain the answer. Not added up front:
   extra key for reviewers, unknown dependency, unproven need.
+- **HTML parser (lxml), with `XMLParsedAsHTMLWarning` silenced.** EDGAR
+  files start with an `<?xml?>` line, which triggers the warning, but the
+  HTML parser reads them correctly and tolerates the malformed markup some
+  filers produce; the XML parser would fail on any filing that isn't
+  well-formed.
