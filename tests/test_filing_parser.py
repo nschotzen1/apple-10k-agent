@@ -103,6 +103,41 @@ def test_all_bold_text_is_a_heading():
     assert blocks[0].kind == BlockKind.HEADING
 
 
+@pytest.mark.parametrize("weight", ["normal", "400", "599"])
+def test_inner_non_bold_weight_overrides_bold_ancestor(weight):
+    blocks = parse_body(f'<div {BOLD}><span style="font-weight:{weight}">plain</span></div>')
+
+    assert blocks[0].kind == BlockKind.PARAGRAPH
+
+
+@pytest.mark.parametrize("tag", ["b", "strong"])
+def test_bold_tags_make_text_a_heading(tag):
+    blocks = parse_body(f"<div><{tag}>Important heading</{tag}></div>")
+
+    assert blocks[0].kind == BlockKind.HEADING
+
+
+@pytest.mark.parametrize("tag", ["b", "strong"])
+def test_inner_weight_overrides_bold_tag(tag):
+    blocks = parse_body(f'<div><{tag}><span style="font-weight:normal">plain</span></{tag}></div>')
+
+    assert blocks[0].kind == BlockKind.PARAGRAPH
+
+
+@pytest.mark.parametrize("tag", ["b", "strong"])
+def test_bold_tag_overrides_outer_non_bold_weight(tag):
+    blocks = parse_body(f'<div {REGULAR}><{tag}>Important heading</{tag}></div>')
+
+    assert blocks[0].kind == BlockKind.HEADING
+
+
+@pytest.mark.parametrize("tag", ["b", "strong"])
+def test_non_bold_weight_on_bold_tag_overrides_tag(tag):
+    blocks = parse_body(f'<div><{tag} style="font-weight:normal">plain</{tag}></div>')
+
+    assert blocks[0].kind == BlockKind.PARAGRAPH
+
+
 def test_bold_lead_in_inside_a_paragraph_is_still_a_paragraph():
     blocks = parse_body(f"<div><span {BOLD}>Products:</span><span {REGULAR}> iPhone and Mac.</span></div>")
 
@@ -141,6 +176,14 @@ def test_blocks_carry_their_page_label():
     blocks = parse_body(html)
 
     assert [(block.text, block.page_label) for block in blocks] == [("Page one text", "1"), ("Page two text", "2")]
+
+
+def test_nested_footer_preserves_body_block_and_page_label():
+    html = f"<div><p>Important filing text</p><p>Apple | 1</p></div>{PAGE_BREAK_AFTER}<div>next</div>"
+
+    blocks = parse_body(html)
+
+    assert [(block.text, block.page_label) for block in blocks] == [("Important filing text", "1"), ("next", None)]
 
 
 def test_page_numbering_problems_are_logged_as_warnings(caplog):

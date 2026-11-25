@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from bs4 import BeautifulSoup
 
 from ingestion.decoding import decode_filing
@@ -67,6 +68,20 @@ def test_break_at_end_of_document_does_not_create_an_empty_page():
 
     assert len(pages) == 1
     assert pages[0].label == "7"
+
+
+@pytest.mark.parametrize("body_text, footer", [
+    ("Important filing text", "Apple | 1"),
+    ("Important filing text", "1"),
+    ("Important filing text " * 5, "Apple | 1"),
+])
+def test_nested_footer_is_removed_without_removing_body_text(body_text, footer):
+    html = f"<body><div><p>{body_text}</p><p>{footer}</p></div>{PAGE_BREAK_AFTER}<div>next</div></body>"
+
+    pages = split_into_pages(parse_html(html))
+
+    assert [page.label for page in pages] == ["1", None]
+    assert [page_text(page) for page in pages] == [body_text.strip(), "next"]
 
 
 def test_short_line_ending_in_a_number_is_not_mistaken_for_a_page_label():

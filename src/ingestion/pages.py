@@ -83,10 +83,25 @@ def _finish_page(elements: list[Tag]) -> Page:
     if not text_elements:
         return Page(label=None, elements=elements)
     last_line_element = text_elements[-1]
-    label = _page_label(_text_of(last_line_element))
+    footer = last_line_element
+    while True:
+        children = [child for child in footer.find_all(recursive=False) if _text_of(child)]
+        if not children:
+            break
+        child = children[-1]
+        if _page_label(_text_of(footer)) and not _page_label(_text_of(child)):
+            break
+        # Inline children can hold only part of a footer line.
+        if child.name not in ("div", "p") and _text_of(child) != _text_of(footer):
+            break
+        footer = child
+    label = _page_label(_text_of(footer))
     if label is None:
         return Page(label=None, elements=elements)
-    return Page(label=label, elements=[element for element in elements if element is not last_line_element])
+    if footer is last_line_element:
+        return Page(label=label, elements=[element for element in elements if element is not footer])
+    footer.decompose()
+    return Page(label=label, elements=elements)
 
 
 def _page_label(line: str) -> str | None:
