@@ -1,17 +1,21 @@
 """Ask Jev (TypeSafe) multiple-choice questions and get each answer with a confidence.
 
 The only module that imports the TypeSafe SDK, so swapping or upgrading it
-touches one file. API errors (typesafe_sdk.TypeSafeError) are left to the
-caller, which knows the fallback (e.g. the heading classifier keeps its
-rule-based answer).
+touches one file. API failures are raised as JevUnavailableError so callers
+can fall back (e.g. the heading classifier keeps its rule-based answer)
+without importing the SDK.
 """
 
 import os
 from dataclasses import dataclass
 
-from typesafe_sdk import Choice, TypeSafeClient
+from typesafe_sdk import Choice, TypeSafeClient, TypeSafeError
 
 API_KEY_VARIABLE = "TYPESAFE_API_KEY"
+
+
+class JevUnavailableError(Exception):
+    """Jev could not answer (network, auth, rate limit, bad request)."""
 
 
 @dataclass(frozen=True)
@@ -37,13 +41,16 @@ class JevClient:
 
     def choose(self, state: dict, questions: dict[str, ChoiceQuestion]) -> dict[str, ChoiceAnswer]:
         """Ask all questions about one shared state in a single call (Jev bills per input token)."""
-        response = self._sdk_client.system_one(
-            state=state,
-            questions={
-                name: Choice(instructions=question.instructions, criteria=question.options)
-                for name, question in questions.items()
-            },
-        )
+        try:
+            response = self._sdk_client.system_one(
+                state=state,
+                questions={
+                    name: Choice(instructions=question.instructions, criteria=question.options)
+                    for name, question in questions.items()
+                },
+            )
+        except TypeSafeError as error:
+            raise JevUnavailableError(str(error)) from error
         return {
             name: ChoiceAnswer(choice=answer.choice, confidence=answer.confidence)
             for name, answer in response.answers.items()

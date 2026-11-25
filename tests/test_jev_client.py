@@ -5,7 +5,13 @@ import httpx2
 import pytest
 from typesafe_sdk import TypeSafeClient
 
-from llm_clients.jev_client import ChoiceAnswer, ChoiceQuestion, JevClient, jev_client_from_environment
+from llm_clients.jev_client import (
+    ChoiceAnswer,
+    ChoiceQuestion,
+    JevClient,
+    JevUnavailableError,
+    jev_client_from_environment,
+)
 
 MODEL = "jev-1.14.0"
 HEADING_OPTIONS = {"risk_category": "A title grouping risks.", "individual_risk_factor": "One specific risk."}
@@ -56,6 +62,17 @@ def test_choose_returns_each_answer_with_its_confidence():
         "h1": ChoiceAnswer(choice="risk_category", confidence=0.83),
         "h2": ChoiceAnswer(choice="individual_risk_factor", confidence=1.0),
     }
+
+
+def test_api_error_is_raised_as_jev_unavailable():
+    def reject(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(400, json={"detail": "bad request"})
+
+    sdk_client = TypeSafeClient(api_key="test-key", model=MODEL, transport=httpx2.MockTransport(reject))
+    question = ChoiceQuestion(instructions="Classify.", options=HEADING_OPTIONS)
+
+    with pytest.raises(JevUnavailableError):
+        JevClient(sdk_client).choose(state={}, questions={"h1": question})
 
 
 def test_no_client_without_an_api_key(monkeypatch):
