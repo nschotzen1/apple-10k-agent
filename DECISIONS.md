@@ -109,8 +109,8 @@ Each line: the decision, then why.
   to the served copy minus that script.
 - **File tree (agreed 2026-11-25):** `src/ingestion/` = `filing_block.py`
   (parser output types), `decoding.py`, `pages.py`, `sections.py`,
-  `filing_parser.py`, `heading_classifier.py`, `chunker.py`;
-  `src/vector_db/` = `embeddings.py`, `vector_store.py`, `qdrant_store.py`;
+  `filing_parser.py`, `heading_classifier.py`, `chunker.py`, `filing_metadata.py`;
+  `src/vector_db/` = `embeddings.py`, `vector_store.py`, `qdrant_db_client.py`;
   `src/llm_clients/` = `llm_client.py` (chat interface), `anthropic_client.py`,
   `jev_client.py`; plus the spec's `main.py`, `agent.py`, `tools/`,
   `prompts/`, and `ingest.py`, `config.py`. One concept per file.
@@ -252,6 +252,19 @@ Each line: the decision, then why.
   the store interface and the Qdrant client. Ingestion writes to it and the
   document_qa tool reads from it, with the same model on both sides;
   "retrieval" named only the reading side. Chosen by the user.
+- **Naming: `<technology>_client.py` is the implementation for one external
+  technology** (`anthropic_client.py`, `jev_client.py`,
+  `qdrant_db_client.py`), behind an interface named for the concept
+  (`llm_client.py`, `vector_store.py`). `qdrant_db_client`, not
+  `qdrant_client`, to avoid sharing a name with the Qdrant library.
+- **`filing_metadata.py` reads which filing a chunk came from** (company,
+  CIK, fiscal year, form type, period end) from the filing's own Inline
+  XBRL `dei:` tags: exact, works for any filer, nothing typed by hand.
+  Accession number optional (not inside the document). Every chunk's
+  payload carries these fields; chunk id = CIK + year + form + position.
+- **Qdrant runs from `docker-compose.yml`, pinned version, with a data
+  volume.** Tests use Qdrant's in-memory mode where it supports what we
+  need; otherwise they need the Docker instance and are skipped without it.
 - **Codex works on its own branch in a separate git worktree** for
   well-specified tasks, commits there; Claude reviews the diff and the user
   approves the merge. Keeps design decisions with the user and avoids two
