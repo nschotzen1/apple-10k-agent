@@ -238,6 +238,16 @@ Each line: the decision, then why.
   number + position) so re-ingesting overwrites. Payload indexes allow
   filter-only queries (scroll), e.g. listing the risk factors in filing
   order without any vector search.
+- **Table captions move into the table's chunk.** A heading, a line ending
+  in ":" or a short "(In millions)" line directly above a table joins the
+  table chunk (and repeats in each part of a split table), so a number
+  never loses its units. Found by inspecting real chunks: the income
+  statement had lost "(In millions)".
+- **Item-title-only Items keep a chunk** ("Item 6. [Reserved]"), and
+  "PART I-IV" dividers get none. Both found by the "no text lost" test.
+- **Phase 2 table work, noted:** adjacent tables can share one year header
+  (MD&A gross margin % table has no year row of its own); carry headers
+  across, and merge "$"/"%" cells into their values.
 - **Codex works on its own branch in a separate git worktree** for
   well-specified tasks, commits there; Claude reviews the diff and the user
   approves the merge. Keeps design decisions with the user and avoids two
