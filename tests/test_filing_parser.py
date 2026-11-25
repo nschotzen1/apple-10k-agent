@@ -198,3 +198,35 @@ def test_line_break_inside_text_becomes_a_space():
     blocks = parse_body("<table><tr><td>September 26,<br>2026</td></tr></table>")
 
     assert blocks[0].text == "September 26, 2026"
+
+
+def test_risk_factor_heading_is_italic_and_risk_category_is_not(real_filing_blocks):
+    risk_factor = next(block for block in real_filing_blocks if block.text == FIRST_RISK_HEADING)
+    risk_category = next(block for block in real_filing_blocks if block.text == "Business Risks")
+
+    assert risk_factor.is_italic is True
+    assert risk_category.is_italic is False
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        '<div><span style="font-style:italic">Products Gross Margin</span></div>',
+        "<div><i>Products Gross Margin</i></div>",
+        "<div><em>Products Gross Margin</em></div>",
+    ],
+)
+def test_all_italic_text_is_italic(html):
+    assert parse_body(html)[0].is_italic is True
+
+
+def test_italic_lead_in_does_not_make_a_paragraph_italic():
+    blocks = parse_body('<div><span style="font-style:italic">Note:</span><span> plain text.</span></div>')
+
+    assert blocks[0].is_italic is False
+
+
+def test_inner_normal_style_overrides_italic_ancestor():
+    blocks = parse_body('<div style="font-style:italic"><span style="font-style:normal">plain</span></div>')
+
+    assert blocks[0].is_italic is False

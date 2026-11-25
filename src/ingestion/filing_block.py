@@ -21,6 +21,10 @@ class Block:
     text: str
     # Printed page number as text ("63"), or None on unnumbered pages.
     page_label: str | None
+    # True when all of the block's text is italic. A hint, not a rule: in
+    # Apple's Item 1A it separates individual risks (bold italic) from risk
+    # categories (bold); heading_classifier decides what it means.
+    is_italic: bool = False
     # The 10-K Item heading the block falls under, e.g. "Item 1A. Risk
     # Factors". Filled in by sections.label_sections after parsing.
     section: str | None = None

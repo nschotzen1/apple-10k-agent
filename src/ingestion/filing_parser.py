@@ -3,7 +3,7 @@
 import logging
 import re
 import warnings
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from bs4 import BeautifulSoup, NavigableString, Tag, XMLParsedAsHTMLWarning
 
@@ -21,6 +21,7 @@ BLOCK_TAGS = ["div", "p", "table"]
 MIN_BOLD_FONT_WEIGHT = 600
 
 FONT_WEIGHT_PATTERN = re.compile(r"font-weight:\s*(\d+|bold|normal)")
+FONT_STYLE_PATTERN = re.compile(r"font-style:\s*(italic|oblique|normal)")
 WHITESPACE_RUN = re.compile(r"\s+")
 
 
@@ -87,8 +88,9 @@ def _blocks_from(element: Tag, page_label: str | None) -> Iterator[Block]:
     else:
         text = _clean_text(element)
         if text:
-            kind = BlockKind.HEADING if _is_all_bold(element) else BlockKind.PARAGRAPH
-            yield Block(kind=kind, text=text, page_label=page_label)
+            kind = BlockKind.HEADING if _all_visible_text_is(element, _is_bold) else BlockKind.PARAGRAPH
+            is_italic = _all_visible_text_is(element, _is_italic)
+            yield Block(kind=kind, text=text, page_label=page_label, is_italic=is_italic)
 
 
 def _table_text(table: Tag) -> str:
@@ -109,9 +111,11 @@ def _clean_text(element: Tag) -> str:
     return WHITESPACE_RUN.sub(" ", element.get_text()).strip()
 
 
-def _is_all_bold(element: Tag) -> bool:
+def _all_visible_text_is(element: Tag, is_styled: Callable[[NavigableString], bool]) -> bool:
+    # All, not any: a bold or italic lead-in ("Products:") does not make a
+    # paragraph a heading.
     visible_strings = [string for string in element.find_all(string=True) if string.strip()]
-    return bool(visible_strings) and all(_is_bold(string) for string in visible_strings)
+    return bool(visible_strings) and all(is_styled(string) for string in visible_strings)
 
 
 def _is_bold(string: NavigableString) -> bool:
@@ -122,5 +126,16 @@ def _is_bold(string: NavigableString) -> bool:
             weight = match.group(1)
             return weight == "bold" or (weight.isdigit() and int(weight) >= MIN_BOLD_FONT_WEIGHT)
         if isinstance(ancestor, Tag) and ancestor.name in ("b", "strong"):
+            return True
+    return False
+
+
+def _is_italic(string: NavigableString) -> bool:
+    """Italic if the nearest ancestor that sets a font-style sets italic (or is <i>/<em>)."""
+    for ancestor in string.parents:
+        match = FONT_STYLE_PATTERN.search(ancestor.get("style", "")) if isinstance(ancestor, Tag) else None
+        if match:
+            return match.group(1) != "normal"
+        if isinstance(ancestor, Tag) and ancestor.name in ("i", "em"):
             return True
     return False
