@@ -203,7 +203,10 @@ Each line: the decision, then why.
 - **Codex works on its own branch in a separate git worktree** for
   well-specified tasks, commits there; Claude reviews the diff and the user
   approves the merge. Keeps design decisions with the user and avoids two
-  agents writing to one branch.
+  agents writing to one branch. Codex's sandbox cannot write git's lock
+  file even with extra writable roots, so Codex edits and tests, and
+  Claude commits (with Codex credited) after review. Launch with stdin
+  closed (`< /dev/null`), or `codex exec` waits for input forever.
 - **HTML parser (lxml), with `XMLParsedAsHTMLWarning` silenced.** EDGAR
   files start with an `<?xml?>` line, which triggers the warning, but the
   HTML parser reads them correctly and tolerates the malformed markup some
