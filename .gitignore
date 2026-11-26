@@ -13,3 +13,6 @@ assignment/
 
 # Qdrant data from docker compose (rebuilt by running ingest).
 qdrant_storage/
+
+# Agent traces, one file per question (see src/trace_log.py).
+logs/
