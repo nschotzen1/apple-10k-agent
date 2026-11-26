@@ -16,8 +16,6 @@ from datetime import date
 from pathlib import Path
 
 from dotenv import load_dotenv
-from qdrant_client import QdrantClient
-
 from agent import Agent
 from agent_events import AgentEvent, AnswerGiven, EventListener, ModelCalled, ToolCalled
 from config import Settings, load_settings
@@ -26,7 +24,7 @@ from llm_clients.llm_client import LLMUnavailableError
 from tools.registry import build_tools
 from tools.tavily_search import tavily_client_from_environment
 from trace_log import TraceLog
-from vector_db.embeddings import EmbeddingModel
+from vector_db.connection import VectorStoreSetupError, connect_vector_store
 from vector_db.qdrant_db_client import QdrantDbClient
 from vector_db.vector_store import ChunkFilter
 
@@ -92,16 +90,11 @@ def build_agent(settings: Settings, listeners: list[EventListener]) -> Agent:
 
 
 def _connect_vector_store(settings: Settings) -> QdrantDbClient:
-    url = settings.vector_db.qdrant_url
-    embedding_model = EmbeddingModel(settings.embedding.model)
     try:
-        vector_store = QdrantDbClient(QdrantClient(url=url), embedding_model)
-        is_empty = not vector_store.list_chunks(ChunkFilter())
-    except Exception as error:
-        # Any failure here means the database is not reachable; one clear
-        # instruction beats a connection traceback.
-        raise SetupError(f"cannot reach Qdrant at {url} ({error}). Start it with: docker compose up -d") from error
-    if is_empty:
+        vector_store, _ = connect_vector_store(settings.vector_db.qdrant_url, settings.embedding.model)
+    except VectorStoreSetupError as error:
+        raise SetupError(str(error)) from error
+    if not vector_store.list_chunks(ChunkFilter()):
         raise SetupError("the index is empty. Run: python src/ingest.py data/apple_10k_2026.htm")
     return vector_store
 

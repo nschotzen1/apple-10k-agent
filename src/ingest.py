@@ -14,8 +14,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import load_dotenv
-from qdrant_client import QdrantClient
-
 from config import HeadingValidationSettings, load_settings
 from ingestion.chunker import chunk_blocks
 from ingestion.filing_metadata import FilingMetadata, read_filing_metadata
@@ -24,8 +22,8 @@ from ingestion.heading_classifier import classify_risk_headings
 from ingestion.sections import label_sections
 from ingestion.subsections import label_subsections
 from llm_clients.jev_client import API_KEY_VARIABLE, JevClient, jev_client_from_environment
+from vector_db.connection import VectorStoreSetupError, connect_vector_store
 from vector_db.embeddings import EmbeddingModel
-from vector_db.qdrant_db_client import QdrantDbClient
 from vector_db.vector_store import VectorStore
 
 logger = logging.getLogger(__name__)
@@ -80,8 +78,10 @@ def main(argv: list[str]) -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     load_dotenv()  # API keys live in .env, not in the shell
     settings = load_settings()
-    embedding_model = EmbeddingModel(settings.embedding.model)
-    vector_store = QdrantDbClient(QdrantClient(url=settings.vector_db.qdrant_url), embedding_model)
+    try:
+        vector_store, embedding_model = connect_vector_store(settings.vector_db.qdrant_url, settings.embedding.model)
+    except VectorStoreSetupError as error:
+        sys.exit(f"Setup problem: {error}")
 
     summary = ingest_filing(
         arguments.filing_path.read_bytes(),
