@@ -423,3 +423,21 @@ Each line: the decision, then why.
 - **Rejected: Claude converting each table at ingest.** Layout-independent,
   but varies between runs, costs per filing and needs its own validation;
   the next step if another filer's tables fail the XBRL test.
+
+## Cross-references (bonus 4, 2026-11-26)
+
+- **References are found by pattern and resolved at indexing**
+  (`src/ingestion/cross_references.py`). The filing has no links in its
+  body text (its 102 internal links are table-of-contents page numbers),
+  so "Note 8", "Part II, Item 7" and "Item 1A of this Form 10-K" (plus
+  "under the heading “X”" when X is a subsection) are matched in the text
+  and kept only if they name an Item or subsection that exists here.
+- **Left out on purpose:** a bare "Item 8" (could be part of a title),
+  references to last year's report ("... of the Company's Annual Report
+  on Form 10-K for the fiscal year ended ..."), and a chunk pointing at
+  its own Item or subsection.
+- **Following stays the agent's choice:** each passage ends with
+  "Refers to: Item 8, Note 8 – Income Taxes", the exact arguments for
+  read_10k_subsection, and the system prompt says to read the target when
+  the answer depends on it. Appending every target's text automatically
+  would bloat each tool result with Notes the question may not need.

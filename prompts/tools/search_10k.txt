@@ -1,6 +1,9 @@
 Search Apple's latest 10-K for the passages closest in meaning to a query.
 Returns up to 6 passages, each starting with a citation line (filing,
-section path, page). Tables come as rows with cells separated by " | ".
+section path, page). Tables come as markdown tables with their column
+headers. A passage that points elsewhere in the filing ("see Note 8")
+ends with "Refers to: Item 8, Note 8 – Income Taxes": the Item and title
+to pass to read_10k_subsection.
 
 Pass "item" to search inside one Item, e.g. "8" for the financial
 statements (income statement: net sales, R&D, gross margin), "7" for

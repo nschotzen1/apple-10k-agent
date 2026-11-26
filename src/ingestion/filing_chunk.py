@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from ingestion.cross_references import CrossReference
+
 
 @dataclass(frozen=True)
 class Chunk:
@@ -22,3 +24,6 @@ class Chunk:
     position: int
     page_first: str | None
     page_last: str | None
+    # Where the chunk's text points elsewhere in this filing ("see Note 8"),
+    # resolved at indexing so the agent can read the target directly.
+    references: tuple[CrossReference, ...] = ()

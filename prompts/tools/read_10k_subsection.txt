@@ -4,3 +4,6 @@ exactly as list_10k_subsections gives it; the start of a long title is
 enough if only one title begins that way.
 
 Returns a citation line (filing, section path, pages), then the text.
+If the subsection points elsewhere in the filing, it ends with
+"Refers to: ..." listing each target as an Item and, where there is one,
+an exact subsection title.

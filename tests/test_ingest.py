@@ -5,6 +5,7 @@ import pytest
 from qdrant_client import QdrantClient
 
 from config import HeadingValidationSettings
+from ingestion.cross_references import CrossReference
 from ingest import IngestionSummary, ingest_filing, jev_client_for, main
 from llm_clients.jev_client import JevClient
 from tools.document_qa import ListSubsections
@@ -105,3 +106,16 @@ def test_real_subsection_listings_name_each_unit_once(ingested):
     assert "28 subsections" in list_subsections.run({"item": "1A"}).content
     assert "11 subsections" in list_subsections.run({"item": "7"}).content
     assert "20 subsections" in list_subsections.run({"item": "8"}).content
+
+
+def test_real_passages_point_where_the_filing_says(ingested):
+    _, store = ingested
+    chunks = [stored.chunk for stored in store.list_chunks(ChunkFilter(item="7"))]
+
+    def references_of(subsection: str):
+        return {reference for chunk in chunks if chunk.subsection == subsection for reference in chunk.references}
+
+    # p. 27: "as discussed in Part I, Item 1A ... under the heading “Risk Factors.”"
+    assert CrossReference("1A", None) in references_of("Gross Margin")
+    # "(refer to Note 8, “Income Taxes” ...)"
+    assert CrossReference("8", "Note 8 – Income Taxes") in references_of("Provision for Income Taxes")

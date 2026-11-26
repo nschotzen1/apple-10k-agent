@@ -10,17 +10,19 @@ parse -> sections -> classify headings -> subsections -> chunk -> embed and stor
 import argparse
 import logging
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 from config import HeadingValidationSettings, load_settings
 from ingestion.chunker import chunk_blocks
+from ingestion.cross_references import find_cross_references
+from ingestion.filing_chunk import Chunk
 from ingestion.filing_metadata import FilingMetadata, read_filing_metadata
 from ingestion.filing_parser import parse_filing
 from ingestion.heading_classifier import classify_risk_headings
-from ingestion.sections import label_sections
+from ingestion.sections import item_number, label_sections
 from ingestion.subsections import label_subsections
 from llm_clients.jev_client import API_KEY_VARIABLE, JevClient, jev_client_from_environment
 from vector_db.connection import VectorStoreSetupError, connect_vector_store
@@ -51,13 +53,34 @@ def ingest_filing(
     blocks = label_sections(parse_filing(raw_bytes).blocks)
     heading_roles = classify_risk_headings(blocks, jev_client, min_confidence_to_override_rules)
     blocks = label_subsections(blocks, heading_roles)
-    chunks = chunk_blocks(blocks, embedding_model.count_tokens, embedding_model.max_tokens)
+    chunks = _with_cross_references(chunk_blocks(blocks, embedding_model.count_tokens, embedding_model.max_tokens))
     vector_store.add(chunks, metadata)
     return IngestionSummary(
         metadata=metadata,
         chunk_count=len(chunks),
         table_chunk_count=sum(1 for chunk in chunks if chunk.is_table),
     )
+
+
+def _with_cross_references(chunks: list[Chunk]) -> list[Chunk]:
+    # References resolve against the titles that exist in this filing, so
+    # every chunk must be labelled before any reference is resolved.
+    subsections_by_item: dict[str, list[str]] = {}
+    for chunk in chunks:
+        item = item_number(chunk.section)
+        if item:
+            titles = subsections_by_item.setdefault(item, [])
+            if chunk.subsection and chunk.subsection not in titles:
+                titles.append(chunk.subsection)
+    return [
+        replace(
+            chunk,
+            references=tuple(
+                find_cross_references(chunk.text, subsections_by_item, item_number(chunk.section), chunk.subsection)
+            ),
+        )
+        for chunk in chunks
+    ]
 
 
 def jev_client_for(settings: HeadingValidationSettings) -> JevClient | None:

@@ -12,6 +12,7 @@ from datetime import date
 
 from qdrant_client import QdrantClient, models
 
+from ingestion.cross_references import CrossReference
 from ingestion.filing_chunk import Chunk
 from ingestion.filing_metadata import FilingMetadata
 from ingestion.sections import item_number
@@ -131,8 +132,12 @@ def _payload(chunk: Chunk, metadata: FilingMetadata) -> dict:
 def _stored_chunk(payload: dict, score: float | None) -> StoredChunk:
     metadata_fields = {field: payload[field] for field in METADATA_FIELDS}
     metadata_fields["period_end"] = date.fromisoformat(metadata_fields["period_end"])
+    chunk_fields = {field: payload[field] for field in CHUNK_FIELDS if field != "references"}
+    # JSON stores the references as a list of dicts; an index built before
+    # references existed has none.
+    references = tuple(CrossReference(**reference) for reference in payload.get("references", []))
     return StoredChunk(
-        chunk=Chunk(**{field: payload[field] for field in CHUNK_FIELDS}),
+        chunk=Chunk(**chunk_fields, references=references),
         metadata=FilingMetadata(**metadata_fields),
         score=score,
     )

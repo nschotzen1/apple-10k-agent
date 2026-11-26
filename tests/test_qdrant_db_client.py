@@ -1,8 +1,10 @@
+from dataclasses import replace
 from datetime import date
 
 import pytest
 from qdrant_client import QdrantClient
 
+from ingestion.cross_references import CrossReference
 from ingestion.filing_chunk import Chunk
 from ingestion.filing_metadata import FilingMetadata
 from vector_db.embeddings import EmbeddingModel
@@ -213,3 +215,13 @@ def test_listing_that_hits_the_limit_warns_that_it_is_truncated(store, monkeypat
 
     assert len(listed) == 2
     assert "truncated" in caplog.text
+
+
+def test_cross_references_come_back_from_the_store(embedding_model):
+    referring = replace(SAMPLE_CHUNKS[3], references=(CrossReference("1A", None), CrossReference("8", "Note 8 – Income Taxes")))
+    store = QdrantDbClient(QdrantClient(":memory:"), embedding_model)
+    store.add([referring], APPLE_2026)
+
+    [stored] = store.list_chunks(ChunkFilter())
+
+    assert stored.chunk.references == (CrossReference("1A", None), CrossReference("8", "Note 8 – Income Taxes"))

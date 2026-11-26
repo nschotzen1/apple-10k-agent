@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 
+from ingestion.cross_references import CrossReference
 from ingestion.filing_chunk import Chunk
 from ingestion.filing_metadata import FilingMetadata
 from ingestion.sections import item_number
@@ -32,6 +33,7 @@ def chunk(
     parts_total: int = 1,
     pages: tuple[str | None, str | None] = ("6", "6"),
     is_table: bool = False,
+    references: tuple[CrossReference, ...] = (),
 ) -> Chunk:
     # Real chunk text starts with a label prefix line; the tools replace it
     # with a citation line.
@@ -47,6 +49,7 @@ def chunk(
         position=position,
         page_first=pages[0],
         page_last=pages[1],
+        references=references,
     )
 
 
@@ -233,3 +236,26 @@ def test_page_range_with_one_unprinted_end_cites_the_known_page():
     assert f"{FIRST_RISK}, from p. 6\n" in result
     assert f"{SECOND_RISK}, to p. 7\n" in result
     assert "None" not in result
+
+
+GROSS_MARGIN_REFERENCES = (CrossReference("1A", None), CrossReference("8", "Note 8 – Income Taxes"))
+
+
+def test_search_result_says_where_a_passage_refers_to():
+    referring = chunk(0, "Margins face pressure, as discussed in Part I, Item 1A.", references=GROSS_MARGIN_REFERENCES)
+
+    result = Search10k(FakeVectorStore([referring])).run({"query": "q"}).content
+
+    assert "\nRefers to: Item 1A; Item 8, Note 8 – Income Taxes" in result
+
+
+def test_reading_a_subsection_lists_its_references_once_at_the_end():
+    parts = [
+        chunk(0, "Part one.", part=1, parts_total=2, references=GROSS_MARGIN_REFERENCES[:1]),
+        chunk(1, "Part two.", part=2, parts_total=2, references=GROSS_MARGIN_REFERENCES),
+    ]
+
+    result = ReadSubsection(FakeVectorStore(parts)).run({"item": "1A", "subsection": FIRST_RISK}).content
+
+    assert result.count("Refers to:") == 1
+    assert result.endswith("Refers to: Item 1A; Item 8, Note 8 – Income Taxes")

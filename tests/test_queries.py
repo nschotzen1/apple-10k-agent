@@ -51,7 +51,7 @@ def test_query_1_risk_factors_and_rd_share(agent):
     assert "p. 32" in answer.text
     # The first three risk factors in filing order (pp. 6-7).
     assert "economic conditions" in text
-    assert "political" in text or "geopolitical" in text
+    assert "politic" in text  # political, politics, geopolitics, ...
     assert "compet" in text
     assert "p. 6" in answer.text
     # Both readings of "top 3": says the filing does not rank them, then gives

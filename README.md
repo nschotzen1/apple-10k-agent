@@ -64,10 +64,12 @@ Jev are marked `live` and only run with `pytest -m live`; keys come from
 
 ```
 Indexing (once):  ingest.py
-  filing .htm -> parse into blocks -> label sections (Items) -> classify
-  Item 1A headings (rules, checked by Jev if enabled) -> label subsections
-  -> chunk (fits the embedding model; tables keep captions and headers)
-  -> embed + store in Qdrant with filing metadata
+  filing .htm -> parse into blocks (tables read by column position into
+  markdown) -> label sections (Items) -> classify Item 1A headings (rules,
+  checked by Jev if enabled) -> label subsections -> chunk (fits the
+  embedding model; tables keep captions and headers) -> resolve
+  cross-references ("see Note 8") -> embed + store in Qdrant with filing
+  metadata
 
 Answering (each question):  main.py -> Agent.answer()
   question -> Claude (system prompt + tool list)
@@ -87,6 +89,15 @@ Answering (each question):  main.py -> Agent.answer()
 - **Tools:** `search_10k`, `list_10k_subsections`, `read_10k_subsection`
   (the document QA tool, `src/tools/document_qa.py`), `tavily_search`,
   `calculator`.
+- **Tables (bonus 1):** `src/ingestion/tables.py` expands `colspan` and
+  `rowspan` so each value sits under its header, and writes markdown so
+  blank cells keep their place. Its header rules are heuristics, so
+  `tests/test_tables_xbrl.py` checks them against the filing's own XBRL
+  tags: 917 numbers, each under a header naming its period's year.
+- **Cross-references (bonus 4):** `src/ingestion/cross_references.py`
+  resolves "Note 8" or "Part I, Item 1A" to a real Item and subsection at
+  indexing; passages end with "Refers to: Item 8, Note 8 – Income Taxes",
+  which the agent reads when its answer depends on it.
 - **Citations:** every passage a tool returns starts with its source, e.g.
   `Apple Inc. 10-K FY2026, Item 7 > Gross Margin, p. 27`. Page numbers are
   the filing's printed page footers.
@@ -124,9 +135,9 @@ Answering (each question):  main.py -> Agent.answer()
 
 ## Not yet built (Phase 2)
 
-Keyword (BM25) search beside
-meaning search, structured table extraction, a separate planner model,
-automatic cross-reference resolution, an OpenAI client.
+Keyword (BM25) search beside meaning search, a separate planner model, an
+OpenAI client, scoping the 10-K tools to one filing (needed once a second
+filing is indexed).
 
 Left out on purpose: follow-up questions with conversation history. The
 assignment asks for single questions ("No need to build a ... chat

@@ -11,6 +11,7 @@ the model can cite each claim exactly.
 
 import re
 
+from ingestion.cross_references import CrossReference
 from tools.tool import ToolResult, load_tool_description
 from vector_db.vector_store import ChunkFilter, StoredChunk, VectorStore
 
@@ -56,7 +57,10 @@ class Search10k:
         if not results:
             # Not an error: "not in the filing" is a valid finding to report.
             return ToolResult(f"No passages found in Item {item}." if item else "No passages found.")
-        passages = [f"[{rank}] {_citation(stored)}\n{_body(stored)}" for rank, stored in enumerate(results, start=1)]
+        passages = [
+            f"[{rank}] {_citation(stored)}\n{_body(stored)}{_refers_to(stored.chunk.references)}"
+            for rank, stored in enumerate(results, start=1)
+        ]
         return ToolResult("\n\n".join(passages))
 
 
@@ -124,7 +128,9 @@ class ReadSubsection:
         parts = self._vector_store.list_chunks(ChunkFilter(item=item, subsection=title))
         first, last = parts[0], parts[-1]
         heading = f"{_filing_name(first)}, {_label_path(first)}{_pages(first.chunk.page_first, last.chunk.page_last)}"
-        return ToolResult("\n".join([heading] + [_body(part) for part in parts]))
+        # Parts of one subsection often repeat a reference; list each once.
+        references = tuple(dict.fromkeys(reference for part in parts for reference in part.chunk.references))
+        return ToolResult("\n".join([heading] + [_body(part) for part in parts]) + _refers_to(references))
 
     def _find_title(self, item: str, requested: str) -> str | None:
         """The exact title, or the only title that starts with what was asked."""
@@ -134,6 +140,17 @@ class ReadSubsection:
         wanted = _comparable(requested)
         matches = [title for title in titles if _comparable(title).startswith(wanted)]
         return matches[0] if len(matches) == 1 else None
+
+
+def _refers_to(references: tuple[CrossReference, ...]) -> str:
+    """A closing line naming each target as read_10k_subsection takes it, or nothing."""
+    if not references:
+        return ""
+    targets = [
+        f"Item {reference.item}, {reference.subsection}" if reference.subsection else f"Item {reference.item}"
+        for reference in references
+    ]
+    return "\nRefers to: " + "; ".join(targets)
 
 
 def _first_parts_of_subsections(vector_store: VectorStore, item: str) -> list[StoredChunk]:

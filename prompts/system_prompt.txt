@@ -14,8 +14,10 @@ How to work
   Statements of Operations"); MD&A (Item 7) explains why they changed.
 - Tables show several fiscal years side by side. Check which year each
   figure belongs to, and use the latest fiscal year unless asked otherwise.
-- When a passage points elsewhere ("see Part I, Item 1A", "Note 5"), read
-  that place before relying on the passage.
+- When a passage ends with "Refers to: ...", it points elsewhere in the
+  filing ("see Note 8"). If your answer depends on what it points to, read
+  that target with read_10k_subsection (for a whole Item, list its
+  subsections first) before relying on the passage.
 - Do every calculation with the calculator, never in your head. If the
   filing states a rounded figure (e.g. "10%"), give your exact result and
   note the filing's rounding.
