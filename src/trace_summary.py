@@ -72,17 +72,18 @@ def summarize_traces(trace_directory: Path, now: datetime) -> dict:
 
 
 def summarize_question(events: list[dict], now: datetime) -> dict:
-    model_events = [event for event in events if event["event"] in ("ModelCalled", "ModelCallFailed")]
+    # Failed attempts took time too, but only completed calls have tokens and cost.
+    model_attempts = [event for event in events if event["event"] in ("ModelCalled", "ModelCallFailed")]
+    model_calls = [event for event in events if event["event"] == "ModelCalled"]
     tool_events = [event for event in events if event["event"] == "ToolCalled"]
     answers = [event for event in events if event["event"] == "AnswerGiven"]
-    calls = [event for event in events if event["event"] == "ModelCalled"]
 
     started, last_event = _time(events[0]), _time(events[-1])
     total_seconds = (last_event - started).total_seconds()
-    model_seconds = sum(event["seconds"] for event in model_events)
+    model_seconds = sum(event["seconds"] for event in model_attempts)
     tool_seconds = sum(event["seconds"] for event in tool_events)
     # While running there is no total yet; the model calls so far are the cost.
-    cost = answers[0]["total_cost_usd"] if answers else sum(event["cost_usd"] for event in calls)
+    cost = answers[0]["total_cost_usd"] if answers else sum(event["cost_usd"] for event in model_calls)
     return {
         "question": next((event["question"] for event in events if event["event"] == "QuestionAsked"), ""),
         "started": events[0]["time"],
@@ -92,10 +93,11 @@ def summarize_question(events: list[dict], now: datetime) -> dict:
         "model_seconds": round(model_seconds, SECONDS_DIGITS),
         "tool_seconds": round(tool_seconds, SECONDS_DIGITS),
         # Time in neither a model call nor a tool: the agent's own work
-        # between calls, such as building the next request.
+        # between calls, such as building the next request. Floored at 0
+        # because durations and event times are measured by separate clocks.
         "other_seconds": round(max(total_seconds - model_seconds - tool_seconds, 0), SECONDS_DIGITS),
-        "model_rounds": len(calls),
-        "tokens": _tokens(calls),
+        "model_rounds": len(model_calls),
+        "tokens": _tokens(model_calls),
         "tools": _tools_by_name(tool_events),
     }
 
