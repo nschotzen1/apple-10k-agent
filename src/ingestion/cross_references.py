@@ -18,7 +18,7 @@ NOTE_PATTERN = re.compile(r"\bNote\s+(\d+)\b")
 ITEM_PATTERN = re.compile(
     r"Part\s+(?:IV|III|II|I),\s+Item\s+(\d+[A-C]?)\b|\bItem\s+(\d+[A-C]?)(?=\s+of\s+this\s+Form\s+10-K)"
 )
-# "... Item 7 of the Company’s Annual Report on Form 10-K for the fiscal
+# "... Item 7 (or Note 8) of the Company’s Annual Report on Form 10-K for the fiscal
 # year ended September 27, 2025": last year's filing, not this one.
 PRIOR_REPORT_PATTERN = re.compile(r"\s+of\s+the\s+Company[’']s\s+Annual\s+Report\s+on\s+Form\s+10-K\s+for\s+the\s+fiscal\s+year")
 HEADING_PATTERN = re.compile(r"(?:\s+of\s+this\s+Form\s+10-K)?\s+under\s+the\s+heading\s+“([^”]+)”")
@@ -40,7 +40,7 @@ def find_cross_references(
     found: list[tuple[int, CrossReference]] = []
     for match in NOTE_PATTERN.finditer(text):
         note = _note_title(match.group(1), subsections_by_item.get(NOTES_ITEM, []))
-        if note:
+        if note and not PRIOR_REPORT_PATTERN.match(text[match.end():]):
             found.append((match.start(), CrossReference(NOTES_ITEM, note)))
     for match in ITEM_PATTERN.finditer(text):
         item = match.group(1) or match.group(2)

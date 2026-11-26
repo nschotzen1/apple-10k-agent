@@ -62,3 +62,12 @@ def test_mention_of_its_own_item_is_left_out():
     text = "the report, which appears in Part II, Item 8 of this Form 10-K."
 
     assert references_in(text, own_item="8", own_subsection="Note 1 – Summary of Significant Accounting Policies") == []
+
+
+def test_note_in_last_years_report_is_not_this_filings_note():
+    text = (
+        "See Note 8 of the Company’s Annual Report on Form 10-K for the fiscal year ended "
+        "September 27, 2025."
+    )
+
+    assert references_in(text) == []
