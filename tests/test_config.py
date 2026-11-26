@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from config import CONFIG_PATH, load_settings
+from config import CONFIG_PATH, ModelPrices, load_settings
 
 
 def write_config(tmp_path: Path, text: str) -> Path:
@@ -25,6 +25,19 @@ qdrant_url = "http://localhost:6333"
 
 [tools]
 enabled = ["search_10k", "calculator"]
+
+[agent]
+model = "claude-opus-5-5"
+effort = "high"
+refusal_fallback = true
+max_cost_per_question_usd = 0.5
+max_tool_rounds = 10
+
+[agent.prices.claude-opus-5-5]
+input = 4.0
+output = 20.0
+cache_read = 0.2
+cache_write = 5.0
 """
 
 
@@ -58,6 +71,21 @@ def test_enabled_tools_are_read(tmp_path):
     settings = load_settings(write_config(tmp_path, VALID_CONFIG))
 
     assert settings.tools.enabled == ["search_10k", "calculator"]
+
+
+def test_agent_settings_and_prices_are_read(tmp_path):
+    agent = load_settings(write_config(tmp_path, VALID_CONFIG)).agent
+
+    assert (agent.model, agent.effort, agent.refusal_fallback) == ("claude-opus-5-5", "high", True)
+    assert (agent.max_cost_per_question_usd, agent.max_tool_rounds) == (0.5, 10)
+    assert agent.prices["claude-opus-5-5"] == ModelPrices(input=4.0, output=20.0, cache_read=0.2, cache_write=5.0)
+
+
+def test_model_without_prices_is_rejected_at_startup(tmp_path):
+    config_path = write_config(tmp_path, VALID_CONFIG.replace('model = "claude-opus-5-5"', 'model = "claude-sonnet-5-5"'))
+
+    with pytest.raises(ValueError, match="no prices for claude-sonnet-5-5"):
+        load_settings(config_path)
 
 
 def test_missing_setting_is_named_in_the_error(tmp_path):
