@@ -5,6 +5,7 @@ holding the chunk's text, labels and filing metadata. Naming the vector
 leaves room for Phase 2's "bm25" sparse vector beside it.
 """
 
+import logging
 import uuid
 from dataclasses import asdict
 from datetime import date
@@ -16,6 +17,8 @@ from ingestion.filing_metadata import FilingMetadata
 from ingestion.sections import item_number
 from vector_db.embeddings import EmbeddingModel
 from vector_db.vector_store import ChunkFilter, StoredChunk
+
+logger = logging.getLogger(__name__)
 
 DENSE_VECTOR_NAME = "dense"
 
@@ -56,11 +59,13 @@ class QdrantDbClient:
         self._create_collection_if_missing()
 
     def add(self, chunks: list[Chunk], metadata: FilingMetadata) -> None:
-        # Delete the filing's old chunks first: stable ids overwrite matching
-        # positions, but a re-chunk with fewer chunks would leave the rest.
+        # Embed before touching the stored filing: embedding is the slow step
+        # that can fail, and a failure must leave the old chunks in place.
+        vectors = self._embedding_model.embed([chunk.text for chunk in chunks])
+        # Then delete the old chunks: stable ids overwrite matching positions,
+        # but a re-chunk with fewer chunks would leave the rest behind.
         same_filing = ChunkFilter(cik=metadata.cik, fiscal_year=metadata.fiscal_year, form_type=metadata.form_type)
         self._qdrant.delete(self.collection_name, points_selector=_qdrant_filter(same_filing))
-        vectors = self._embedding_model.embed([chunk.text for chunk in chunks])
         points = [
             models.PointStruct(
                 id=_chunk_id(metadata, chunk),
@@ -84,13 +89,16 @@ class QdrantDbClient:
         return [_stored_chunk(point.payload, point.score) for point in response.points]
 
     def list_chunks(self, chunk_filter: ChunkFilter) -> list[StoredChunk]:
-        points, _ = self._qdrant.scroll(
+        points, next_page = self._qdrant.scroll(
             self.collection_name,
             scroll_filter=_qdrant_filter(chunk_filter),
             order_by="position",
             limit=MAX_LISTED_CHUNKS,
             with_payload=True,
         )
+        if next_page is not None or len(points) == MAX_LISTED_CHUNKS:
+            # Not paginated: no single listing comes near the limit yet.
+            logger.warning("Listing %s truncated at %d chunks.", chunk_filter, MAX_LISTED_CHUNKS)
         return [_stored_chunk(point.payload, score=None) for point in points]
 
     def _create_collection_if_missing(self) -> None:

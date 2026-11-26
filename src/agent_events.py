@@ -10,10 +10,6 @@ from dataclasses import dataclass
 
 from llm_clients.llm_client import TokenUsage
 
-# A tool result is often thousands of characters; the event keeps the start,
-# enough to see what came back. The full text stays in the conversation.
-RESULT_PREVIEW_CHARACTERS = 300
-
 
 @dataclass(frozen=True)
 class QuestionAsked:
@@ -35,13 +31,21 @@ class ModelCalled:
 
 
 @dataclass(frozen=True)
+class ModelCallFailed:
+    round_number: int
+    error: str
+    seconds: float
+
+
+@dataclass(frozen=True)
 class ToolCalled:
     name: str
     input: dict
     seconds: float
     is_error: bool
-    result_characters: int
-    result_preview: str
+    # The full text the model read: the trace must show the evidence behind
+    # every citation, not just its start.
+    result: str
 
 
 @dataclass(frozen=True)
@@ -51,5 +55,5 @@ class AnswerGiven:
     total_usage: TokenUsage
 
 
-AgentEvent = QuestionAsked | ModelCalled | ToolCalled | AnswerGiven
+AgentEvent = QuestionAsked | ModelCalled | ModelCallFailed | ToolCalled | AnswerGiven
 EventListener = Callable[[AgentEvent], None]

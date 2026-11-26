@@ -10,7 +10,7 @@ USAGE = TokenUsage(input_tokens=10, output_tokens=5, cache_read_input_tokens=0, 
 def write_one_question(trace_log: TraceLog, question_id: str) -> None:
     trace_log(QuestionAsked(question_id=question_id, question="R&D share?"))
     trace_log(ModelCalled(1, "claude-opus-5-5", "tool_use", USAGE, 0.01, 1.5, "req_1", "I will calculate."))
-    trace_log(ToolCalled("calculator", {"expression": "1 + 1"}, 0.001, False, 9, "1 + 1 = 2"))
+    trace_log(ToolCalled("calculator", {"expression": "1 + 1"}, 0.001, False, "1 + 1 = 2"))
     trace_log(AnswerGiven("Two.", 0.01, USAGE))
 
 

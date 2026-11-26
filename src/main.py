@@ -124,7 +124,7 @@ def describe_event(event: AgentEvent) -> str | None:
     if isinstance(event, ToolCalled):
         arguments = ", ".join(f"{name}={json.dumps(value, ensure_ascii=False)}" for name, value in event.input.items())
         line = f"[Tool: {event.name} - {arguments}]"
-        return f"{line} failed: {event.result_preview}" if event.is_error else line
+        return f"{line} failed: {event.result}" if event.is_error else line
     if isinstance(event, AnswerGiven):
         usage = event.total_usage
         uncached_input = usage.input_tokens + usage.cache_creation_input_tokens

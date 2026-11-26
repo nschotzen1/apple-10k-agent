@@ -16,11 +16,11 @@ import uuid
 from dataclasses import dataclass
 
 from agent_events import (
-    RESULT_PREVIEW_CHARACTERS,
     AgentEvent,
     AnswerGiven,
     EventListener,
     ModelCalled,
+    ModelCallFailed,
     QuestionAsked,
     ToolCalled,
 )
@@ -78,6 +78,7 @@ class Agent:
             try:
                 response = self._llm_client.respond(self._system_prompt, conversation, self._tools)
             except LLMUnavailableError as error:
+                self._emit(ModelCallFailed(round_number, str(error), seconds=time.monotonic() - started))
                 text = f"The model could not be reached ({error}). Please try again."
                 return self._finish(text, tool_calls, total_cost, total_usage)
             call_cost = cost_usd(response.usage, self._prices_for(response.model))
@@ -133,8 +134,7 @@ class Agent:
                 input=call.input,
                 seconds=time.monotonic() - started,
                 is_error=result.is_error,
-                result_characters=len(result.content),
-                result_preview=result.content[:RESULT_PREVIEW_CHARACTERS],
+                result=result.content,
             )
         )
         return result
@@ -153,7 +153,12 @@ class Agent:
 
     def _emit(self, event: AgentEvent) -> None:
         for listener in self._listeners:
-            listener(event)
+            try:
+                listener(event)
+            except Exception:
+                # Display and tracing are side jobs; a full disk or a broken
+                # printer must not cost the user their answer.
+                logger.exception("Event listener %r failed on %s", listener, type(event).__name__)
 
 
 def _final_text(response: LLMResponse) -> str:

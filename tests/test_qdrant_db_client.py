@@ -182,3 +182,34 @@ def test_collection_prefix_keeps_test_data_out_of_the_real_collection(embedding_
     store = QdrantDbClient(QdrantClient(":memory:"), embedding_model, collection_prefix="test_filings")
 
     assert store.collection_name == "test_filings__bge-small-en-v1.5"
+
+
+class FailingEmbeddingModel:
+    """Same name and size as the real model, but embedding fails (e.g. out of memory)."""
+
+    def __init__(self, real_model: EmbeddingModel):
+        self.model_name = real_model.model_name
+        self.vector_size = real_model.vector_size
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        raise MemoryError("embedding failed")
+
+
+def test_failed_reingest_keeps_the_previous_chunks(embedding_model):
+    qdrant = QdrantClient(":memory:")
+    QdrantDbClient(qdrant, embedding_model).add(SAMPLE_CHUNKS, APPLE_2026)
+    failing_store = QdrantDbClient(qdrant, FailingEmbeddingModel(embedding_model))
+
+    with pytest.raises(MemoryError):
+        failing_store.add(SAMPLE_CHUNKS[:1], APPLE_2026)
+
+    assert len(failing_store.list_chunks(ChunkFilter())) == len(SAMPLE_CHUNKS)
+
+
+def test_listing_that_hits_the_limit_warns_that_it_is_truncated(store, monkeypatch, caplog):
+    monkeypatch.setattr("vector_db.qdrant_db_client.MAX_LISTED_CHUNKS", 2)
+
+    listed = store.list_chunks(ChunkFilter())
+
+    assert len(listed) == 2
+    assert "truncated" in caplog.text

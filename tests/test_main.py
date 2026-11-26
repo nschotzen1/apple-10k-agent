@@ -20,13 +20,13 @@ def test_final_model_reply_is_not_repeated_because_the_answer_is_printed():
 
 
 def test_tool_call_shows_name_and_input_like_the_assignment_example():
-    event = ToolCalled("search_10k", {"query": "R&D expense", "item": "8"}, 0.4, False, 2900, "...")
+    event = ToolCalled("search_10k", {"query": "R&D expense", "item": "8"}, 0.4, False, "...")
 
     assert describe_event(event) == '[Tool: search_10k - query="R&D expense", item="8"]'
 
 
 def test_failed_tool_call_says_why():
-    event = ToolCalled("tavily_search", {"query": "MSFT"}, 0.4, True, 40, "Web search failed (TimeoutError: 60).")
+    event = ToolCalled("tavily_search", {"query": "MSFT"}, 0.4, True, "Web search failed (TimeoutError: 60).")
 
     assert describe_event(event) == '[Tool: tavily_search - query="MSFT"] failed: Web search failed (TimeoutError: 60).'
 

@@ -1,6 +1,6 @@
 from config import AgentSettings, ModelPrices
 from agent import Agent
-from agent_events import AnswerGiven, ModelCalled, QuestionAsked, ToolCalled
+from agent_events import AnswerGiven, ModelCallFailed, ModelCalled, QuestionAsked, ToolCalled
 from llm_clients.llm_client import (
     LLMResponse,
     LLMUnavailableError,
@@ -165,7 +165,7 @@ def test_events_tell_the_whole_story_in_order():
     assert events[0].question == "R&D share?"
     assert (events[1].model, events[1].stop_reason, events[1].cost_usd, events[1].request_id) == (MODEL, "tool_use", 0.02, "req_1")
     assert (events[2].name, events[2].input, events[2].is_error) == ("calculator", CALCULATE.input, False)
-    assert events[2].result_preview == "45765 / 478834 * 100 = 9.557592"
+    assert events[2].result == "45765 / 478834 * 100 = 9.557592"
     assert events[4].text == "Done."
     assert events[4].total_cost_usd == 0.04
 
@@ -194,3 +194,39 @@ def test_tools_asked_for_in_the_last_allowed_reply_are_not_run():
     make_agent(llm, settings, events).answer("q")
 
     assert sum(isinstance(event, ToolCalled) for event in events) == 1
+
+
+def test_a_failing_listener_does_not_stop_the_answer(caplog):
+    def broken_listener(event):
+        raise OSError("disk full")
+
+    agent = Agent(ScriptedLLM([reply("Done.")]), [Calculator()], "system prompt", SETTINGS, [broken_listener])
+
+    assert agent.answer("q").text == "Done."
+    assert "disk full" in caplog.text
+
+
+def test_tool_event_keeps_the_full_result_for_the_trace():
+    long_text = "x" * 5_000
+
+    class LongTool(BrokenTool):
+        name = "long"
+
+        def run(self, tool_input):
+            return ToolResult(long_text)
+
+    events: list = []
+    llm = ScriptedLLM([reply(tool_calls=[ToolCall("call_1", "long", {})]), reply("Done.")])
+    Agent(llm, [LongTool()], "system prompt", SETTINGS, [events.append]).answer("q")
+
+    [tool_event] = [event for event in events if isinstance(event, ToolCalled)]
+    assert tool_event.result == long_text
+
+
+def test_a_failed_model_call_is_an_event():
+    events: list = []
+
+    make_agent(ScriptedLLM([LLMUnavailableError("Claude API error: overloaded")]), events=events).answer("q")
+
+    assert [type(event) for event in events] == [QuestionAsked, ModelCallFailed, AnswerGiven]
+    assert events[1].error == "Claude API error: overloaded"

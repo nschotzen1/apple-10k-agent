@@ -221,3 +221,15 @@ def test_a_subsection_with_several_tables_is_listed_once():
     assert listed.count("Gross Margin") == 1
     assert "1 subsections" in listed
     assert not ReadSubsection(store).run({"item": "7", "subsection": "gross"}).is_error
+
+
+def test_page_range_with_one_unprinted_end_cites_the_known_page():
+    starts_on_page_6 = chunk(0, "Text.", pages=("6", None))
+    ends_on_page_7 = chunk(1, "Text.", subsection=SECOND_RISK, pages=(None, "7"))
+    store = FakeVectorStore([starts_on_page_6, ends_on_page_7])
+
+    result = Search10k(store).run({"query": "q"}).content
+
+    assert f"{FIRST_RISK}, from p. 6\n" in result
+    assert f"{SECOND_RISK}, to p. 7\n" in result
+    assert "None" not in result

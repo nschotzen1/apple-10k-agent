@@ -190,9 +190,13 @@ def _label_path(stored: StoredChunk) -> str:
 
 
 def _pages(page_first: str | None, page_last: str | None) -> str:
-    if page_first is None:
-        # Some pages carry no printed number; cite the section only rather than guess.
+    # Some pages carry no printed number; cite what is known rather than guess.
+    if page_first is None and page_last is None:
         return " (no printed page)"
+    if page_last is None:
+        return f", from p. {page_first}"
+    if page_first is None:
+        return f", to p. {page_last}"
     if page_first == page_last:
         return f", p. {page_first}"
     return f", pp. {page_first}-{page_last}"
