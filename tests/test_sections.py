@@ -68,7 +68,7 @@ def test_income_statement_is_in_item_8(labelled_blocks):
 
 
 def test_cover_page_and_table_of_contents_are_front_matter(labelled_blocks):
-    table_of_contents = first_block_starting_with(labelled_blocks, "Page\nPart I")
+    table_of_contents = first_block_starting_with(labelled_blocks, "|  | Page |\n|---|---|\n| Part I |")
     shares_outstanding = first_block_starting_with(labelled_blocks, "14,532,182,000 shares of common stock")
 
     assert table_of_contents.section == FRONT_MATTER_SECTION

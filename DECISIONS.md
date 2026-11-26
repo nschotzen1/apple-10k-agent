@@ -395,3 +395,29 @@ Each line: the decision, then why.
   chat application"; the required queries and bonuses are all
   single-question. Each question is answered on its own. If wanted later:
   SQLite (`conversations`, `turns` with question, answer, trace path, cost).
+
+## Tables (bonus 1, 2026-11-26)
+
+- **Tables are read by column position** (`src/ingestion/tables.py`):
+  `colspan` is expanded so every cell has a column range; leading rows
+  with no text in the label column are headers (a column's name joins all
+  header cells above it, e.g. "Years Ended September 26, 2026"); values go
+  under the header whose range holds them, with `$` and `%` joined to them;
+  output is a markdown table so blank cells keep their place. Before, empty
+  cells were dropped, which put the 2025 "Percentage of total net sales"
+  under "Change" (p. 27).
+- **A headerless table takes the header of the table just before it** only
+  if nothing came between them and both have the same column count (the
+  p. 27 gross-margin percentages, which lost their years).
+- **These rules are heuristics, so they are checked, not trusted:** XBRL
+  tags give each number in 37 of 68 tables (statements, Notes) its exact
+  period, and an offline test asserts every tagged number's column header
+  holds its period's year. MD&A tables are not tagged.
+- **Jev checks the untagged tables at ingest** (aligned / misaligned, plus
+  whether an inherited header belongs), and only flags: it cannot produce a
+  corrected table. Optional like the heading check. Its accuracy is
+  measured first on tagged tables (XBRL truth), correct and with a column
+  deliberately shifted.
+- **Rejected: Claude converting each table at ingest.** Layout-independent,
+  but varies between runs, costs per filing and needs its own validation;
+  the next step if another filer's tables fail the XBRL test.

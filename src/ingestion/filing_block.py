@@ -17,7 +17,8 @@ class BlockKind(Enum):
 @dataclass(frozen=True)
 class Block:
     kind: BlockKind
-    # For tables: one line per row, cells joined by " | ".
+    # For tables: a markdown table when a header was found, else one line
+    # per row with cells joined by " | " (see tables.py).
     text: str
     # Printed page number as text ("63"), or None on unnumbered pages.
     page_label: str | None

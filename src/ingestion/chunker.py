@@ -21,9 +21,9 @@ SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 # unit will have; real labels ("part 2 of 3") are never wider.
 WIDEST_PART_LABEL = " (part 99 of 99)"
 
-# In every oversized table of Apple's filing the first two rows are headings
-# ("Years Ended" + the dates); each part of a split table repeats them so its
-# columns still make sense. Proper header detection is Phase 2 (bonus 1).
+# A table with a header is markdown: its first two lines are the column
+# names and the "|---|" line (tables.py). Each part of a split table repeats
+# them so its columns still make sense.
 TABLE_HEADER_ROW_COUNT = 2
 
 # Captions are one short line ("(In millions)", "... as follows:"); a

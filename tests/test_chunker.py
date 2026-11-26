@@ -100,12 +100,15 @@ def test_income_statement_is_its_own_table_chunk(real_chunks):
     assert income_statement.page_first == "32"
 
 
-def test_split_cash_flow_table_repeats_its_two_header_rows(real_chunks):
+def test_split_cash_flow_table_repeats_its_header_in_every_part(real_chunks):
     cash_flow_parts = [chunk for chunk in real_chunks if chunk.is_table and chunk.subsection == "CONSOLIDATED STATEMENTS OF CASH FLOWS"]
 
     assert len(cash_flow_parts) >= 2
     for part in cash_flow_parts:
-        assert "Years Ended\nSeptember 26, 2026 | September 27, 2025 | September 28, 2024" in part.text
+        assert (
+            "|  | Years Ended September 26, 2026 | Years Ended September 27, 2025 | Years Ended September 28, 2024 |\n"
+            "|---|---|---|---|"
+        ) in part.text
 
 
 def test_positions_number_the_chunks_in_filing_order(real_chunks):
