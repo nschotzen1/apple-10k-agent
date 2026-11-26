@@ -328,6 +328,14 @@ Each line: the decision, then why.
   credit per search), at most 5 results.
 - **Calculator parses arithmetic itself (Python `ast`), never `eval`:** the
   model writes the expression, so it must not be able to run code.
+- **anthropic SDK 2.8.0** (newest release over two weeks old; 2.9-2.14
+  are 2-10 days old). Messages API through `client.beta.messages` only
+  because the refusal fallback is a beta parameter.
+- **Prompt caching on (`cache_control` ephemeral, one parameter).** Each
+  loop round re-sends system prompt, tools and history; cached input costs
+  5% of the normal price.
+- **Refusal fallback is a config switch,** since not every model offers it
+  (Claude Haiku 5.5 does not).
 - **Codex works on its own branch in a separate git worktree** for
   well-specified tasks, commits there; Claude reviews the diff and the user
   approves the merge. Keeps design decisions with the user and avoids two
