@@ -91,6 +91,7 @@ def test_without_an_api_key_the_tool_says_web_search_is_unavailable(monkeypatch)
     assert "TAVILY_API_KEY" in result.content
 
 
+@pytest.mark.live
 @pytest.mark.skipif(not os.environ.get("TAVILY_API_KEY"), reason="needs TAVILY_API_KEY")
 def test_live_search_returns_cited_results():
     result = TavilySearch(TavilyClient(api_key=os.environ["TAVILY_API_KEY"])).run({"query": "Microsoft gross margin"})

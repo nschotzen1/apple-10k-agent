@@ -137,6 +137,7 @@ def test_api_failure_becomes_llm_unavailable_with_the_reason():
         make_client([], [], status_code=500).respond("system", [UserMessage("Hi")], [])
 
 
+@pytest.mark.live
 @pytest.mark.skipif(not os.environ.get("ANTHROPIC_API_KEY"), reason="needs ANTHROPIC_API_KEY")
 def test_live_model_supports_the_configured_effort_and_rejects_a_bad_one():
     client = AnthropicClient(anthropic_sdk_client(), model=MODEL, effort="high", refusal_fallback=True)

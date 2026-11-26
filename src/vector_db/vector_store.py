@@ -23,7 +23,8 @@ class ChunkFilter:
     # cross-references ("Part I, Item 1A") need not know the exact wording.
     item: str | None = None
     subsection: str | None = None
-    # Part 1 of each unit only: lists each risk factor once, not once per part.
+    # Part 1 of each chunking unit only. A subsection with text and tables is
+    # several units, so callers listing subsections still deduplicate titles.
     first_part_only: bool = False
     # Leave out chunks outside any subsection, such as an Item's introduction;
     # with item="1A" and first_part_only this lists exactly the risk factors.

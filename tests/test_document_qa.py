@@ -207,3 +207,17 @@ def test_item_that_is_not_an_item_number_is_an_error(store):
 
     assert result.is_error
     assert '"1A"' in result.content
+
+
+def test_a_subsection_with_several_tables_is_listed_once():
+    # Each table under a heading is its own unit with its own part 1.
+    text = chunk(0, "Gross margin rose.", section=MD_AND_A, subsection="Gross Margin", risk_category=None)
+    first_table = chunk(1, "2026 | 2025", section=MD_AND_A, subsection="Gross Margin", risk_category=None, is_table=True)
+    second_table = chunk(2, "48.8 | 46.9", section=MD_AND_A, subsection="Gross Margin", risk_category=None, is_table=True)
+    store = FakeVectorStore([text, first_table, second_table])
+
+    listed = ListSubsections(store).run({"item": "7"}).content
+
+    assert listed.count("Gross Margin") == 1
+    assert "1 subsections" in listed
+    assert not ReadSubsection(store).run({"item": "7", "subsection": "gross"}).is_error

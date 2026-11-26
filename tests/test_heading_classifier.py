@@ -80,6 +80,7 @@ def test_only_headings_inside_item_1a_are_classified(real_filing_blocks):
     assert all(real_filing_blocks[index].section == RISK_FACTORS for index in roles)
 
 
+@pytest.mark.live
 @pytest.mark.skipif(not os.environ.get("TYPESAFE_API_KEY"), reason="live Jev call needs TYPESAFE_API_KEY")
 def test_rules_checked_by_live_jev_match_the_ground_truth(real_filing_blocks):
     jev = jev_client_from_environment("jev-1.14.0")

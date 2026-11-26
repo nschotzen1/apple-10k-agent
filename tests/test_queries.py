@@ -8,11 +8,10 @@ running with the filing indexed, so they run only when asked:
 """
 
 import pytest
-from dotenv import load_dotenv
 
 from agent import Answer
 from config import load_settings
-from main import PROJECT_ROOT, build_agent
+from main import build_agent
 
 pytestmark = pytest.mark.live
 
@@ -28,7 +27,7 @@ QUERY_2 = (
 
 @pytest.fixture(scope="module")
 def agent():
-    load_dotenv(PROJECT_ROOT / ".env")
+    # API keys come from .env, loaded by tests/conftest.py.
     return build_agent(load_settings(), listeners=[])
 
 

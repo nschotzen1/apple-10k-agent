@@ -94,3 +94,13 @@ def test_missing_filing_path_stops_with_a_clear_message(tmp_path):
 
     with pytest.raises(SystemExit, match="no_such_filing.htm"):
         main([str(missing_path)])
+
+
+def test_real_subsection_listings_name_each_unit_once(ingested):
+    # Ground truth: 28 risk factors, 11 MD&A topics, 20 statements/Notes/reports.
+    _, store = ingested
+    from tools.document_qa import ListSubsections
+
+    headers = [ListSubsections(store).run({"item": item}).content.split("\n")[0] for item in ["1A", "7", "8"]]
+
+    assert [header.split(": ")[1].split(" ")[0] for header in headers] == ["28", "11", "20"]

@@ -137,7 +137,20 @@ class ReadSubsection:
 
 
 def _first_parts_of_subsections(vector_store: VectorStore, item: str) -> list[StoredChunk]:
-    return vector_store.list_chunks(ChunkFilter(item=item, first_part_only=True, subsections_only=True))
+    """The first chunk of each subsection, in filing order.
+
+    "Part 1" marks the start of a chunking unit, and a subsection with text
+    and two tables is three units, so the same title can come back several
+    times; keep the first.
+    """
+    first_parts = vector_store.list_chunks(ChunkFilter(item=item, first_part_only=True, subsections_only=True))
+    seen_titles: set[str] = set()
+    unique_first_parts = []
+    for stored in first_parts:
+        if stored.chunk.subsection not in seen_titles:
+            seen_titles.add(stored.chunk.subsection)
+            unique_first_parts.append(stored)
+    return unique_first_parts
 
 
 def _item_or_none(requested: str | None) -> str | None:

@@ -87,6 +87,7 @@ def test_client_is_created_when_the_api_key_is_set(monkeypatch):
     assert isinstance(jev_client_from_environment(MODEL), JevClient)
 
 
+@pytest.mark.live
 @pytest.mark.skipif(not os.environ.get("TYPESAFE_API_KEY"), reason="live Jev call needs TYPESAFE_API_KEY")
 def test_live_jev_tells_a_risk_category_from_a_risk_factor():
     client = jev_client_from_environment(MODEL)

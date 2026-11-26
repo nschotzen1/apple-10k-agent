@@ -182,3 +182,15 @@ def test_a_fallback_model_without_prices_is_costed_at_the_configured_models_pric
     answer = make_agent(ScriptedLLM([fallback_reply])).answer("q")
 
     assert answer.total_cost_usd == 0.02
+
+
+def test_tools_asked_for_in_the_last_allowed_reply_are_not_run():
+    # Their results could never reach the model; running them would only
+    # spend money (a Tavily credit) and time.
+    settings = AgentSettings(**{**SETTINGS.__dict__, "max_tool_rounds": 2})
+    events: list = []
+    llm = ScriptedLLM([reply(tool_calls=[CALCULATE]), reply(tool_calls=[CALCULATE])])
+
+    make_agent(llm, settings, events).answer("q")
+
+    assert sum(isinstance(event, ToolCalled) for event in events) == 1

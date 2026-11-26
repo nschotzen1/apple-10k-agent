@@ -99,6 +99,9 @@ class Agent:
 
             if response.stop_reason != StopReason.TOOL_USE:
                 return self._finish(_final_text(response), tool_calls, total_cost, total_usage)
+            if round_number == self._settings.max_tool_rounds:
+                # No model call is left to read these tools' results.
+                break
             if total_cost >= self._settings.max_cost_per_question_usd:
                 text = (
                     f"Stopped: this question has cost ${total_cost:.2f}, over the "
