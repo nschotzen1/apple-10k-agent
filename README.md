@@ -52,7 +52,10 @@ or as tests against the ground truth (calls the paid APIs, ~$0.25):
 `pytest -m live tests/test_queries.py`
 
 Saved runs of both, with the plan, tool calls, answer and cost, are in
-[examples/](examples/).
+[examples/](examples/). Each run's full trace is beside it
+(`query_N_trace.jsonl`, copied from `logs/traces/`): every tool's input
+and complete result, so each figure and URL in the answer can be traced
+to what a tool returned, without running a query.
 
 ## Tests
 
@@ -94,7 +97,10 @@ Answering (each question):  main.py -> Agent.answer()
   `rowspan` so each value sits under its header, and writes markdown so
   blank cells keep their place. Its header rules are heuristics, so
   `tests/test_tables_xbrl.py` checks them against the filing's own XBRL
-  tags: 917 numbers, each under a header naming its period's year.
+  tags: for 917 tagged numbers, the column header the number sits under
+  names the year of the period XBRL gives it. It checks years only, not
+  row labels or non-year columns, and skips tables whose headers name no
+  year.
 - **Cross-references (bonus 4):** `src/ingestion/cross_references.py`
   resolves "Note 8" or "Part I, Item 1A" to a real Item and subsection at
   indexing; passages end with "Refers to: Item 8, Note 8 – Income Taxes",

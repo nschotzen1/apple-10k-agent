@@ -4,11 +4,11 @@ Each line: the decision, then why.
 
 ## Where we are (2026-11-26)
 
-- Done: Phase 1. Both required queries answered and tested against
-  `tests/ground_truth.md`; example outputs in `examples/`. Codex reviewed
-  it; the fixes agreed from that review are in (see the end of this file).
-- Open: the user's spot-check of the ground truth (pages 6-7, 27, 32);
-  Phase 2 (README, "Not yet built").
+- Done: both required queries and all four bonuses, tested against
+  `tests/ground_truth.md`; example outputs in `examples/`. Two Codex
+  reviews; the agreed fixes are in (see the end of this file).
+- In progress: a local monitoring page (`src/dashboard.py`).
+- Open: the user's spot-check of the ground truth (pages 6-7, 27, 32).
 - Entries below are in the order they were made; later ones supersede
   earlier ones where they differ.
 
@@ -383,6 +383,7 @@ Each line: the decision, then why.
   the clearer form; revisit when a tool needs a new dependency.
 - **Deferred to Phase 2: table headers shared across adjacent tables**
   (the p. 27 percentage table loses its year row), with table extraction.
+  (Superseded: built with bonus 1, see Tables below.)
 - **Unsourced numbers in answers: a known issue, checked by hand from the
   traces; no checker built.** Every number the agent states should come
   from a tool result or the calculator; the prompt says so but nothing
@@ -450,3 +451,26 @@ Each line: the decision, then why.
   by the two rules; when they disagree the sentence rule decides and the
   heading is logged, which is the signal to revisit on another filer.
   Earlier entries about Jev describe what was tried.
+
+## Codex final review (2026-11-26)
+
+- **Fixed, each with a test:** a bold total row was read as a header
+  (now: a bold labelled row is a header only if it holds no amounts;
+  years count as names, since the exhibit index has a bold header of
+  names under a spanning title); a body cell spanning rows now labels
+  every row it covers; a Note in last year's report no longer resolves to
+  this filing; a trace that cannot be written no longer crashes the CLI.
+- **Prompt rules added:** risks named in the agent's own judgment must be
+  read and cited (the query 1 example named two without a citation); a
+  competitor's "current" figure is its latest self-reported period, with
+  the latest fiscal year beside it when periods differ (the query 2
+  example used an undated data-site figure). Examples re-run after.
+- **README states what the XBRL test proves:** years under headers only.
+- **Example traces committed to `examples/`** so a reviewer (and the
+  monitoring page) can see every tool result without paying for a query.
+- **Not done: claim-by-claim citation checking in the live tests.** That
+  is an evaluation system, too large for this exercise.
+- **Monitoring page: standard library, no new dependency** (over
+  Streamlit): every dependency kept is one the agent uses. It reads the
+  existing traces and `config.toml`, so the agent does not change. It
+  shows whether each API key is set, never its value.

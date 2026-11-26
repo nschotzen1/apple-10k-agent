@@ -7,7 +7,7 @@ markdown table, so a blank cell keeps its place instead of shifting the
 rest of the row under the wrong header.
 
 The header rules follow the usual SEC layout and are heuristics; the XBRL
-test in tests/test_filing_parser.py checks them on every tagged table.
+test in tests/test_tables_xbrl.py checks them on every tagged table.
 """
 
 import re

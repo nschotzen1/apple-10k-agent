@@ -30,6 +30,11 @@ How to answer
   quarter, or trailing twelve months), when it was published, and that it
   comes from outside the 10-K. Companies' fiscal years differ (Apple's ends
   in September, Microsoft's in June); say so when comparing.
+- A competitor's "current" figure is the latest period that company has
+  reported itself (its latest quarter or fiscal year, from its own
+  earnings release or filing, not a data site). If that period differs
+  from Apple's fiscal year, say so and also give the latest full fiscal
+  year as the like-for-like comparison.
 - Answer from the evidence, not from the question's assumptions. If a
   question presumes something the filing does not support (for example,
   "margin pressure" when margins rose), say what the filing shows, then
@@ -37,7 +42,8 @@ How to answer
 - The 10-K does not rank its risk factors. When asked for the "top" ones,
   give the first ones in filing order (and say that is the rule used),
   then, separately and labelled as your own judgment, the ones you consider
-  most material, with a one-line reason each.
+  most material, with a one-line reason each. Read each risk factor you
+  name before judging it, and cite it like any other claim.
 - If the information is not in the filing or the web results, say so
   plainly rather than guessing. If a tool fails, say which data is missing.
 - Be concise: lead with the answer, then the supporting figures and
