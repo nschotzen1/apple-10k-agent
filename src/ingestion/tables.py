@@ -10,6 +10,7 @@ The header rules follow the usual SEC layout and are heuristics; the XBRL
 test in tests/test_filing_parser.py checks them on every tagged table.
 """
 
+import re
 from dataclasses import dataclass
 from enum import Enum
 
@@ -21,6 +22,12 @@ from ingestion.html_text import all_visible_text_is, clean_text, is_bold
 # beside them: "$" + "45,765" -> "$45,765", "32" + "%" -> "32%".
 JOINS_NEXT_PIECE = {"$", "("}
 JOINS_PREVIOUS_PIECE = {"%", ")"}
+
+
+# A cell that is only a number ("45,765", "10%", "(1,234)"). Years look
+# the same but name a column, so they are told apart by YEAR_PATTERN.
+AMOUNT_PATTERN = re.compile(r"^[$(]?[\d,.]+[%)]?$")
+YEAR_PATTERN = re.compile(r"^(19|20)\d{2}$")
 
 
 class HeaderSource(Enum):
@@ -135,10 +142,17 @@ def _split_header_rows(rows: list[list[Cell]]) -> tuple[list[list[Cell]], list[l
 
 
 def _is_header_row(row: list[Cell]) -> bool:
-    names_a_value_column = any(cell.first_column > 0 for cell in row)
+    value_cells = [cell for cell in row if cell.first_column > 0]
     # A bold row with only a label ("Gross margin percentage:") is a title
     # line inside the body, not a header: it names no column.
-    return names_a_value_column and (row[0].first_column > 0 or all(cell.is_bold for cell in row))
+    if not value_cells:
+        return False
+    if row[0].first_column > 0:
+        return True
+    # A bold row with a label is a header ("Exhibit Number | Form") unless
+    # it holds amounts: then it is a bold total ("Total revenue | 100").
+    holds_amounts = any(AMOUNT_PATTERN.match(cell.text) and not YEAR_PATTERN.match(cell.text) for cell in value_cells)
+    return all(cell.is_bold for cell in row) and not holds_amounts
 
 
 def _header(header_rows: list[list[Cell]], column_count: int) -> TableHeader:
@@ -170,7 +184,14 @@ def _markdown(header: TableHeader, body_rows: list[list[Cell]]) -> str:
         "|" + "---|" * (len(header.columns) + 1),
     ]
     label_end = header.columns[0].first_column
-    for row in body_rows:
+    # Body cells whose rowspan reaches later rows; each of those rows shows
+    # the cell again, so its label is not lost ("Products" over A and B).
+    spanning_cells: list[Cell] = []
+    for own_cells in body_rows:
+        row_index = own_cells[0].first_row
+        carried_cells = [cell for cell in spanning_cells if cell.last_row >= row_index]
+        row = sorted(carried_cells + own_cells, key=lambda cell: cell.first_column)
+        spanning_cells = carried_cells + [cell for cell in own_cells if cell.last_row > cell.first_row]
         label = " ".join(cell.text for cell in row if cell.first_column < label_end)
         pieces_by_column: list[list[str]] = [[] for _ in header.columns]
         for cell in row:

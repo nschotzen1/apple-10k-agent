@@ -129,3 +129,46 @@ def test_bold_first_row_with_a_title_over_the_labels_is_a_header():
         "|---|---|",
         "| Operating leases | $11,636 |",
     ]
+
+
+def test_bold_data_row_after_the_header_stays_in_the_body():
+    # Totals are often bold; only a bold first row can be a header.
+    html = """
+    <table>
+      <tr><td></td><td>2026</td><td>2025</td></tr>
+      <tr><td><b>Total revenue</b></td><td><b>100</b></td><td><b>90</b></td></tr>
+    </table>
+    """
+
+    reading = read_table(table_from(html), previous_header=None)
+
+    assert reading.text.split("\n") == ["|  | 2026 | 2025 |", "|---|---|---|", "| Total revenue | 100 | 90 |"]
+
+
+def test_body_cell_spanning_two_rows_labels_both_rows():
+    html = """
+    <table>
+      <tr><td></td><td></td><td>2026</td><td>2025</td></tr>
+      <tr><td rowspan="2">Products</td><td>A</td><td>10</td><td>9</td></tr>
+      <tr><td>B</td><td>11</td><td>8</td></tr>
+    </table>
+    """
+
+    reading = read_table(table_from(html), previous_header=None)
+
+    assert reading.text.split("\n")[2:] == ["| Products A | 10 | 9 |", "| Products B | 11 | 8 |"]
+
+
+def test_bold_second_header_row_naming_columns_stays_a_header():
+    # Like the exhibit index: a spanning title, then a bold row of names.
+    html = """
+    <table>
+      <tr><td></td><td colspan="2">Incorporated by Reference</td></tr>
+      <tr><td><b>Exhibit Number</b></td><td><b>Form</b></td><td><b>Filing Date</b></td></tr>
+      <tr><td>3.1</td><td>8-K</td><td>8/7/20</td></tr>
+    </table>
+    """
+
+    reading = read_table(table_from(html), previous_header=None)
+
+    assert reading.text.split("\n")[0] == "| Exhibit Number | Incorporated by Reference Form | Incorporated by Reference Filing Date |"
