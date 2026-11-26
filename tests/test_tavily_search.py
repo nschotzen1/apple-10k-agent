@@ -5,7 +5,7 @@ import requests
 from tavily import TavilyClient
 from tavily.errors import UsageLimitExceededError
 
-from tools.tavily_search import TavilySearch, tavily_search_from_environment
+from tools.tavily_search import TavilySearch, tavily_client_from_environment
 
 MICROSOFT_RESULT = {
     "title": "Microsoft gross margin 2026",
@@ -85,7 +85,7 @@ def test_api_and_network_failures_become_error_results(error):
 def test_without_an_api_key_the_tool_says_web_search_is_unavailable(monkeypatch):
     monkeypatch.delenv("TAVILY_API_KEY", raising=False)
 
-    result = tavily_search_from_environment().run({"query": "q"})
+    result = TavilySearch(tavily_client_from_environment()).run({"query": "q"})
 
     assert result.is_error
     assert "TAVILY_API_KEY" in result.content

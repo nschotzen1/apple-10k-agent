@@ -61,9 +61,9 @@ class TavilySearch:
         return ToolResult("\n\n".join(_format_result(rank, result) for rank, result in enumerate(results, start=1)))
 
 
-def tavily_search_from_environment() -> TavilySearch:
+def tavily_client_from_environment() -> TavilyClient | None:
     api_key = os.environ.get(API_KEY_VARIABLE)
-    return TavilySearch(TavilyClient(api_key=api_key) if api_key else None)
+    return TavilyClient(api_key=api_key) if api_key else None
 
 
 def _format_result(rank: int, result: dict) -> str:

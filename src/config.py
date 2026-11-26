@@ -29,10 +29,17 @@ class VectorDbSettings:
 
 
 @dataclass(frozen=True)
+class ToolSettings:
+    # Tool names in the order the model sees them; see tools/registry.py.
+    enabled: list[str]
+
+
+@dataclass(frozen=True)
 class Settings:
     heading_validation: HeadingValidationSettings
     embedding: EmbeddingSettings
     vector_db: VectorDbSettings
+    tools: ToolSettings
 
 
 def load_settings(config_path: Path = CONFIG_PATH) -> Settings:
@@ -50,7 +57,8 @@ def load_settings(config_path: Path = CONFIG_PATH) -> Settings:
         raise ValueError("heading_validation.min_confidence_to_override_rules must be between 0 and 1.")
     embedding = EmbeddingSettings(model=_required(raw_settings, "embedding", "model"))
     vector_db = VectorDbSettings(qdrant_url=_required(raw_settings, "vector_db", "qdrant_url"))
-    return Settings(heading_validation=heading_validation, embedding=embedding, vector_db=vector_db)
+    tools = ToolSettings(enabled=_required(raw_settings, "tools", "enabled"))
+    return Settings(heading_validation=heading_validation, embedding=embedding, vector_db=vector_db, tools=tools)
 
 
 def _required(raw_settings: dict, table: str, key: str):

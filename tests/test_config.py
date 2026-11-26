@@ -22,6 +22,9 @@ model = "BAAI/bge-small-en-v1.5"
 
 [vector_db]
 qdrant_url = "http://localhost:6333"
+
+[tools]
+enabled = ["search_10k", "calculator"]
 """
 
 
@@ -49,6 +52,12 @@ def test_qdrant_url_is_read(tmp_path):
     settings = load_settings(write_config(tmp_path, VALID_CONFIG))
 
     assert settings.vector_db.qdrant_url == "http://localhost:6333"
+
+
+def test_enabled_tools_are_read(tmp_path):
+    settings = load_settings(write_config(tmp_path, VALID_CONFIG))
+
+    assert settings.tools.enabled == ["search_10k", "calculator"]
 
 
 def test_missing_setting_is_named_in_the_error(tmp_path):

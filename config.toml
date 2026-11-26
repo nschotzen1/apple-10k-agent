@@ -23,3 +23,8 @@ model = "BAAI/bge-small-en-v1.5"
 [vector_db]
 # The Qdrant server started by `docker compose up -d` (see docker-compose.yml).
 qdrant_url = "http://localhost:6333"
+
+[tools]
+# Tools the agent may use, in the order the model sees them. Remove a name
+# to switch a tool off. Known names are listed in src/tools/registry.py.
+enabled = ["search_10k", "list_10k_subsections", "read_10k_subsection", "tavily_search", "calculator"]
