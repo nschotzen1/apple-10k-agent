@@ -19,7 +19,7 @@ FINANCIAL_STATEMENTS = "Item 8. Financial Statements and Supplementary Data"
 @pytest.fixture(scope="module")
 def labelled_blocks() -> list[Block]:
     blocks = label_sections(parse_filing(FILING_PATH.read_bytes()).blocks)
-    heading_roles = classify_risk_headings(blocks, jev_client=None, min_confidence_to_override_rules=0.7)
+    heading_roles = classify_risk_headings(blocks)
     return label_subsections(blocks, heading_roles)
 
 

@@ -13,9 +13,7 @@ import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from dotenv import load_dotenv
-
-from config import HeadingValidationSettings, load_settings
+from config import load_settings
 from ingestion.chunker import chunk_blocks
 from ingestion.cross_references import find_cross_references
 from ingestion.filing_chunk import Chunk
@@ -24,13 +22,9 @@ from ingestion.filing_parser import parse_filing
 from ingestion.heading_classifier import classify_risk_headings
 from ingestion.sections import item_number, label_sections
 from ingestion.subsections import label_subsections
-from llm_clients.jev_client import API_KEY_VARIABLE, JevClient, jev_client_from_environment
 from vector_db.connection import VectorStoreSetupError, connect_vector_store
 from vector_db.embeddings import EmbeddingModel
 from vector_db.vector_store import VectorStore
-
-logger = logging.getLogger(__name__)
-
 
 @dataclass(frozen=True)
 class IngestionSummary:
@@ -43,15 +37,13 @@ def ingest_filing(
     raw_bytes: bytes,
     vector_store: VectorStore,
     embedding_model: EmbeddingModel,
-    jev_client: JevClient | None,
-    min_confidence_to_override_rules: float,
     accession_number: str | None = None,
 ) -> IngestionSummary:
     # The chunker needs the embedding model to measure chunks in its tokens;
     # the store uses the same model to embed them.
     metadata = read_filing_metadata(raw_bytes, accession_number)
     blocks = label_sections(parse_filing(raw_bytes).blocks)
-    heading_roles = classify_risk_headings(blocks, jev_client, min_confidence_to_override_rules)
+    heading_roles = classify_risk_headings(blocks)
     blocks = label_subsections(blocks, heading_roles)
     chunks = _with_cross_references(chunk_blocks(blocks, embedding_model.count_tokens, embedding_model.max_tokens))
     vector_store.add(chunks, metadata)
@@ -83,24 +75,12 @@ def _with_cross_references(chunks: list[Chunk]) -> list[Chunk]:
     ]
 
 
-def jev_client_for(settings: HeadingValidationSettings) -> JevClient | None:
-    if not settings.use_jev:
-        return None
-    client = jev_client_from_environment(settings.jev_model)
-    if client is None:
-        # Jev is optional, so ingestion goes on; the warning says why the
-        # rules decided alone.
-        logger.warning("use_jev is on but %s is not set; heading roles come from the rules only.", API_KEY_VARIABLE)
-    return client
-
-
 def main(argv: list[str]) -> None:
     arguments = _parse_arguments(argv)
     if not arguments.filing_path.exists():
         sys.exit(f"No filing at {arguments.filing_path}.")
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    load_dotenv()  # API keys live in .env, not in the shell
     settings = load_settings()
     try:
         vector_store, embedding_model = connect_vector_store(settings.vector_db.qdrant_url, settings.embedding.model)
@@ -111,8 +91,6 @@ def main(argv: list[str]) -> None:
         arguments.filing_path.read_bytes(),
         vector_store,
         embedding_model,
-        jev_client_for(settings.heading_validation),
-        settings.heading_validation.min_confidence_to_override_rules,
         arguments.accession_number,
     )
     metadata = summary.metadata

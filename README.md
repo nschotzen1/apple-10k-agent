@@ -17,7 +17,7 @@ Requires Python 3.11+ and Docker.
 2. `python -m venv .venv && source .venv/bin/activate`
 3. `pip install -r requirements.txt`
 4. Copy `.env.example` to `.env` and add `ANTHROPIC_API_KEY` and
-   `TAVILY_API_KEY` (`TYPESAFE_API_KEY` is optional, see below).
+   `TAVILY_API_KEY`.
 5. Start the vector database: `docker compose up -d`
 6. Index the filing (once, ~25 s): `python src/ingest.py data/apple_10k_2026.htm`
 
@@ -56,8 +56,8 @@ Saved runs of both, with the plan, tool calls, answer and cost, are in
 ## Tests
 
 `pytest` runs every test that calls no paid API (~30 s; the first run
-needs the embedding model, see Setup). Tests that call Claude, Tavily or
-Jev are marked `live` and only run with `pytest -m live`; keys come from
+needs the embedding model, see Setup). Tests that call Claude or Tavily
+are marked `live` and only run with `pytest -m live`; keys come from
 `.env`.
 
 ## Architecture
@@ -65,8 +65,8 @@ Jev are marked `live` and only run with `pytest -m live`; keys come from
 ```
 Indexing (once):  ingest.py
   filing .htm -> parse into blocks (tables read by column position into
-  markdown) -> label sections (Items) -> classify Item 1A headings (rules,
-  checked by Jev if enabled) -> label subsections -> chunk (fits the
+  markdown) -> label sections (Items) -> classify Item 1A headings
+  (category or risk factor, by rules) -> label subsections -> chunk (fits the
   embedding model; tables keep captions and headers) -> resolve
   cross-references ("see Note 8") -> embed + store in Qdrant with filing
   metadata
@@ -106,7 +106,7 @@ Answering (each question):  main.py -> Agent.answer()
   `tool_descriptions.txt`, so adding a tool means adding its own file, and
   a test checks every registered tool has one.
 - **Settings:** `config.toml` (model, effort, cost limit, prices, tools,
-  Jev); secrets only in `.env`.
+  embedding model, Qdrant URL); secrets only in `.env`.
 - **Monitoring:** every model and tool call is an event; the CLI prints
   them and `logs/traces/<time>_<id>.jsonl` keeps them all (tokens, cost,
   duration, inputs, full tool results, errors, Anthropic request ids).
@@ -115,7 +115,7 @@ Answering (each question):  main.py -> Agent.answer()
 |---|---|
 | `src/ingestion/` | Turning the filing into labelled chunks |
 | `src/vector_db/` | Embedding model and the Qdrant store |
-| `src/llm_clients/` | Claude (agent) and Jev (heading checks) clients |
+| `src/llm_clients/` | The Claude client behind the agent's model interface |
 | `src/tools/` | The agent's tools and their registry |
 | `src/agent.py`, `src/main.py` | The tool loop and the CLI |
 | `examples/` | Saved runs of the two required queries |
@@ -129,7 +129,6 @@ Answering (each question):  main.py -> Agent.answer()
 | `qdrant-client` | Vector database: filters on section and order by position, not only similarity |
 | `fastembed` | Local embedding model (`BAAI/bge-small-en-v1.5`): no API cost to index |
 | `beautifulsoup4`, `lxml` | Parsing the filing's HTML, including encoding detection |
-| `typesafe-sdk` | Jev: optional check of risk-factor heading classification at indexing |
 | `python-dotenv` | Loads API keys from `.env` |
 | `pytest` | Tests |
 

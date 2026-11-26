@@ -1,20 +1,6 @@
 # Tunable settings. API keys are not here: they go in .env (see .env.example).
 # Reasons for each choice are in DECISIONS.md.
 
-[heading_validation]
-# Jev (TypeSafe) double-checks the rules that tell a risk category from an
-# individual risk factor in Item 1A. false = rules only, no API call.
-# If true but TYPESAFE_API_KEY is not set, rules decide alone with a warning.
-use_jev = true
-
-# Pinned version: the "jev-latest" alias moves between releases.
-jev_model = "jev-1.14.0"
-
-# When Jev disagrees with the rules, Jev wins only at or above this
-# confidence. Provisional: in 3 runs on Apple's filing every answer was
-# correct and none was below 0.74; no real disagreement has been seen yet.
-min_confidence_to_override_rules = 0.7
-
 [embedding]
 # Local model via fastembed. It reads at most 512 tokens; the chunk limit is
 # read from the model itself, so it is not a separate setting here.

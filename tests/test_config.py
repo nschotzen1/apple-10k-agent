@@ -12,11 +12,6 @@ def write_config(tmp_path: Path, text: str) -> Path:
 
 
 VALID_CONFIG = """
-[heading_validation]
-use_jev = true
-jev_model = "jev-1.14.0"
-min_confidence_to_override_rules = 0.7
-
 [embedding]
 model = "BAAI/bge-small-en-v1.5"
 
@@ -44,15 +39,7 @@ cache_write = 5.0
 def test_repository_config_file_loads():
     settings = load_settings(CONFIG_PATH)
 
-    assert settings.heading_validation.jev_model == "jev-1.14.0"
-
-
-def test_heading_validation_values_are_read(tmp_path):
-    settings = load_settings(write_config(tmp_path, VALID_CONFIG))
-
-    assert settings.heading_validation.use_jev is True
-    assert settings.heading_validation.jev_model == "jev-1.14.0"
-    assert settings.heading_validation.min_confidence_to_override_rules == 0.7
+    assert settings.embedding.model == "BAAI/bge-small-en-v1.5"
 
 
 def test_embedding_model_is_read(tmp_path):
@@ -89,16 +76,9 @@ def test_model_without_prices_is_rejected_at_startup(tmp_path):
 
 
 def test_missing_setting_is_named_in_the_error(tmp_path):
-    config_path = write_config(tmp_path, VALID_CONFIG.replace('jev_model = "jev-1.14.0"\n', ""))
+    config_path = write_config(tmp_path, VALID_CONFIG.replace('qdrant_url = "http://localhost:6333"\n', ""))
 
-    with pytest.raises(ValueError, match="heading_validation.jev_model"):
-        load_settings(config_path)
-
-
-def test_confidence_threshold_outside_0_to_1_is_rejected(tmp_path):
-    config_path = write_config(tmp_path, VALID_CONFIG.replace("0.7", "70"))
-
-    with pytest.raises(ValueError, match="between 0 and 1"):
+    with pytest.raises(ValueError, match="vector_db.qdrant_url"):
         load_settings(config_path)
 
 

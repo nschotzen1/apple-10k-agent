@@ -442,3 +442,11 @@ Each line: the decision, then why.
   read_10k_subsection, and the system prompt says to read the target when
   the answer depends on it. Appending every target's text automatically
   would bloat each tool result with Notes the question may not need.
+
+- **Jev removed entirely (2026-11-26).** The heading check agreed with the
+  rules on all 33 Item 1A headings in every run and never changed a
+  result; like the table check, it added nothing on this filing while
+  costing a third API key, a dependency and code. Headings are classified
+  by the two rules; when they disagree the sentence rule decides and the
+  heading is logged, which is the signal to revisit on another filer.
+  Earlier entries about Jev describe what was tried.

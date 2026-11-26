@@ -36,7 +36,7 @@ does not rank them by severity, so the answer must state this rule.
 
 33 headings between "Item 1A. Risk Factors" (p. 5) and "Item 1B." (p. 20):
 5 risk categories and 28 individual risk factors. Used to measure the
-rules and Jev. Source: Codex recon, re-checked against the raw HTML by
+heading rules. Source: Codex recon, re-checked against the raw HTML by
 full heading text (status: awaiting the user's spot-check).
 
 | Risk category (bold, not italic, no final ".") | Page | Risks under it |

@@ -1,13 +1,10 @@
-import logging
 from pathlib import Path
 
 import pytest
 from qdrant_client import QdrantClient
 
-from config import HeadingValidationSettings
 from ingestion.cross_references import CrossReference
-from ingest import IngestionSummary, ingest_filing, jev_client_for, main
-from llm_clients.jev_client import JevClient
+from ingest import IngestionSummary, ingest_filing, main
 from tools.document_qa import ListSubsections
 from vector_db.embeddings import EmbeddingModel
 from vector_db.qdrant_db_client import QdrantDbClient
@@ -35,8 +32,6 @@ def ingested(embedding_model) -> tuple[IngestionSummary, QdrantDbClient]:
         FILING_PATH.read_bytes(),
         store,
         embedding_model,
-        jev_client=None,
-        min_confidence_to_override_rules=0.7,
         accession_number=ACCESSION_NUMBER,
     )
     return summary, store
@@ -63,32 +58,6 @@ def test_accession_number_reaches_the_stored_chunks(ingested):
     _, store = ingested
 
     assert store.list_chunks(ChunkFilter())[0].metadata.accession_number == ACCESSION_NUMBER
-
-
-def heading_settings(use_jev: bool) -> HeadingValidationSettings:
-    return HeadingValidationSettings(use_jev=use_jev, jev_model="jev-1.14.0", min_confidence_to_override_rules=0.7)
-
-
-def test_no_jev_client_when_jev_is_switched_off(monkeypatch):
-    monkeypatch.setenv("TYPESAFE_API_KEY", "a-key")
-
-    assert jev_client_for(heading_settings(use_jev=False)) is None
-
-
-def test_jev_switched_on_without_a_key_warns_and_uses_rules_only(monkeypatch, caplog):
-    monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
-
-    with caplog.at_level(logging.WARNING):
-        client = jev_client_for(heading_settings(use_jev=True))
-
-    assert client is None
-    assert "TYPESAFE_API_KEY" in caplog.text
-
-
-def test_jev_switched_on_with_a_key_gives_a_client(monkeypatch):
-    monkeypatch.setenv("TYPESAFE_API_KEY", "a-key")
-
-    assert isinstance(jev_client_for(heading_settings(use_jev=True)), JevClient)
 
 
 def test_missing_filing_path_stops_with_a_clear_message(tmp_path):

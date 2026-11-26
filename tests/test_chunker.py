@@ -36,7 +36,7 @@ def embedding_model() -> EmbeddingModel:
 @pytest.fixture(scope="module")
 def real_blocks() -> list[Block]:
     blocks = label_sections(parse_filing(FILING_PATH.read_bytes()).blocks)
-    return label_subsections(blocks, classify_risk_headings(blocks, None, 0.7))
+    return label_subsections(blocks, classify_risk_headings(blocks))
 
 
 @pytest.fixture(scope="module")
