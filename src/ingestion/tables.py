@@ -111,12 +111,8 @@ def _span(cell: Tag, attribute: str) -> int:
     return int(span) if span.isdigit() and int(span) > 0 else 1
 
 
-def _colspan(cell: Tag) -> int:
-    return _span(cell, "colspan")
-
-
 def _column_count(table: Tag) -> int:
-    return max((sum(_colspan(cell) for cell in row.find_all(["td", "th"])) for row in table.find_all("tr")), default=0)
+    return max((sum(_span(cell, "colspan") for cell in row.find_all(["td", "th"])) for row in table.find_all("tr")), default=0)
 
 
 def _cell_text(cell: Tag) -> str:

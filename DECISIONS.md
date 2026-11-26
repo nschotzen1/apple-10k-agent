@@ -399,9 +399,10 @@ Each line: the decision, then why.
 ## Tables (bonus 1, 2026-11-26)
 
 - **Tables are read by column position** (`src/ingestion/tables.py`):
-  `colspan` is expanded so every cell has a column range; leading rows
-  with no text in the label column are headers (a column's name joins all
-  header cells above it, e.g. "Years Ended September 26, 2026"); values go
+  `colspan` and `rowspan` are expanded so every cell has a column range;
+  leading rows with no text in the label column, or entirely bold, are
+  headers (a column's name joins all header cells above it, e.g. "Years
+  Ended September 26, 2026"); values go
   under the header whose range holds them, with `$` and `%` joined to them;
   output is a markdown table so blank cells keep their place. Before, empty
   cells were dropped, which put the 2025 "Percentage of total net sales"
