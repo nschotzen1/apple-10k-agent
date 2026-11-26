@@ -7,6 +7,7 @@ from qdrant_client import QdrantClient
 from config import HeadingValidationSettings
 from ingest import IngestionSummary, ingest_filing, jev_client_for, main
 from llm_clients.jev_client import JevClient
+from tools.document_qa import ListSubsections
 from vector_db.embeddings import EmbeddingModel
 from vector_db.qdrant_db_client import QdrantDbClient
 from vector_db.vector_store import ChunkFilter
@@ -99,8 +100,8 @@ def test_missing_filing_path_stops_with_a_clear_message(tmp_path):
 def test_real_subsection_listings_name_each_unit_once(ingested):
     # Ground truth: 28 risk factors, 11 MD&A topics, 20 statements/Notes/reports.
     _, store = ingested
-    from tools.document_qa import ListSubsections
+    list_subsections = ListSubsections(store)
 
-    headers = [ListSubsections(store).run({"item": item}).content.split("\n")[0] for item in ["1A", "7", "8"]]
-
-    assert [header.split(": ")[1].split(" ")[0] for header in headers] == ["28", "11", "20"]
+    assert "28 subsections" in list_subsections.run({"item": "1A"}).content
+    assert "11 subsections" in list_subsections.run({"item": "7"}).content
+    assert "20 subsections" in list_subsections.run({"item": "8"}).content

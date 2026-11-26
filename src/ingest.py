@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import load_dotenv
+
 from config import HeadingValidationSettings, load_settings
 from ingestion.chunker import chunk_blocks
 from ingestion.filing_metadata import FilingMetadata, read_filing_metadata

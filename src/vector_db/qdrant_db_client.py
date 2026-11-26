@@ -96,8 +96,10 @@ class QdrantDbClient:
             limit=MAX_LISTED_CHUNKS,
             with_payload=True,
         )
+        # Not paginated: no single listing comes near the limit yet. A full
+        # page counts as truncated too, since an ordered scroll may not
+        # return a next-page offset.
         if next_page is not None or len(points) == MAX_LISTED_CHUNKS:
-            # Not paginated: no single listing comes near the limit yet.
             logger.warning("Listing %s truncated at %d chunks.", chunk_filter, MAX_LISTED_CHUNKS)
         return [_stored_chunk(point.payload, score=None) for point in points]
 

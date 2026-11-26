@@ -70,7 +70,7 @@ def test_query_2_gross_margin_comparison_and_reasons(agent):
     assert "48.8" in answer.text
     assert "p. 27" in answer.text
     # Microsoft's figure, its period and its source (Microsoft's margin is in the 60s).
-    assert re.search(r"microsoft[^.]*\b6\d(\.\d+)?\s?%", text, re.DOTALL)
+    assert re.search(r"microsoft[^.]*\b6\d(\.\d+)?\s?%", text)
     assert "fiscal" in text and "june" in text
     assert "https://" in answer.text
     # A comparison, and the premise corrected: Apple's margin rose.
