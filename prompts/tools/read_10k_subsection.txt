@@ -1,0 +1,6 @@
+Read the full text of one subsection of Apple's latest 10-K: a risk
+factor, an MD&A topic, a financial statement or a Note. Use the title
+exactly as list_10k_subsections gives it; the start of a long title is
+enough if only one title begins that way.
+
+Returns a citation line (filing, section path, pages), then the text.

@@ -1,0 +1,6 @@
+List the subsection titles of one Item of Apple's latest 10-K, in the
+order the filing gives them, with each one's page. For Item 1A these are
+the individual risk factors with their category; for Item 7 the MD&A
+topics; for Item 8 the financial statements and Notes.
+
+Returns titles only. Read one in full with read_10k_subsection.

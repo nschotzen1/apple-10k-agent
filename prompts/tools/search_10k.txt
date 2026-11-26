@@ -1,0 +1,11 @@
+Search Apple's latest 10-K for the passages closest in meaning to a query.
+Returns up to 6 passages, each starting with a citation line (filing,
+section path, page). Tables come as rows with cells separated by " | ".
+
+Pass "item" to search inside one Item, e.g. "8" for the financial
+statements (income statement: net sales, R&D, gross margin), "7" for
+management's discussion (MD&A: reasons behind changes), "1A" for risk
+factors. Search again with other words if the first results miss.
+
+To list or read whole risk factors, use list_10k_subsections and
+read_10k_subsection instead: search returns fragments, not complete units.
