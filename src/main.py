@@ -1,0 +1,140 @@
+"""Command-line chat with the financial research agent.
+
+    python src/main.py                      # ask questions until "exit"
+    python src/main.py "What is ...?"       # answer one question and quit
+
+Needs Qdrant running (docker compose up -d), the filing indexed
+(python src/ingest.py data/apple_10k_2026.htm) and API keys in .env.
+Each question is answered on its own: no memory of earlier questions yet.
+"""
+
+import json
+import logging
+import os
+import sys
+from datetime import date
+from pathlib import Path
+
+from dotenv import load_dotenv
+from qdrant_client import QdrantClient
+
+from agent import Agent
+from agent_events import AgentEvent, AnswerGiven, EventListener, ModelCalled, ToolCalled
+from config import Settings, load_settings
+from llm_clients.anthropic_client import AnthropicClient, anthropic_sdk_client
+from llm_clients.llm_client import LLMUnavailableError
+from tools.registry import build_tools
+from tools.tavily_search import tavily_client_from_environment
+from trace_log import TraceLog
+from vector_db.embeddings import EmbeddingModel
+from vector_db.qdrant_db_client import QdrantDbClient
+from vector_db.vector_store import ChunkFilter
+
+PROJECT_ROOT = Path(__file__).parent.parent
+SYSTEM_PROMPT_PATH = PROJECT_ROOT / "prompts" / "system_prompt.txt"
+TRACE_DIRECTORY = PROJECT_ROOT / "logs" / "traces"
+EXIT_WORDS = {"exit", "quit"}
+
+
+class SetupError(Exception):
+    """Something the user must fix before asking questions; the message says what."""
+
+
+def main(argv: list[str]) -> None:
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    load_dotenv(PROJECT_ROOT / ".env")
+    trace_log = TraceLog(TRACE_DIRECTORY)
+    try:
+        agent = build_agent(load_settings(), listeners=[print_event, trace_log])
+    except SetupError as error:
+        sys.exit(f"Setup problem: {error}")
+
+    if argv:
+        ask(agent, " ".join(argv), trace_log)
+        return
+    print('Ask about Apple\'s latest 10-K. Type "exit" to quit.')
+    while True:
+        try:
+            question = input("> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return
+        if question.lower() in EXIT_WORDS:
+            return
+        if question:
+            ask(agent, question, trace_log)
+
+
+def ask(agent: Agent, question: str, trace_log: TraceLog) -> None:
+    print("[Agent processing...]")
+    agent.answer(question)  # print_event shows each step and the answer
+    print(f"[Trace: {trace_log.current_path.relative_to(PROJECT_ROOT)}]")
+
+
+def build_agent(settings: Settings, listeners: list[EventListener]) -> Agent:
+    """Wire the agent from config.toml and .env; SetupError says what is missing."""
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        # The SDK would only fail at the first question, with a vaguer error.
+        raise SetupError("ANTHROPIC_API_KEY is not set; copy .env.example to .env and add it.")
+    vector_store = _connect_vector_store(settings)
+    llm_client = AnthropicClient(
+        anthropic_sdk_client(),
+        model=settings.agent.model,
+        effort=settings.agent.effort,
+        refusal_fallback=settings.agent.refusal_fallback,
+    )
+    try:
+        llm_client.check_model_supports_effort()
+    except (LLMUnavailableError, ValueError) as error:
+        raise SetupError(str(error)) from error
+    tools = build_tools(settings.tools.enabled, vector_store, tavily_client_from_environment())
+    return Agent(llm_client, tools, load_system_prompt(date.today()), settings.agent, listeners)
+
+
+def _connect_vector_store(settings: Settings) -> QdrantDbClient:
+    url = settings.vector_db.qdrant_url
+    embedding_model = EmbeddingModel(settings.embedding.model)
+    try:
+        vector_store = QdrantDbClient(QdrantClient(url=url), embedding_model)
+        is_empty = not vector_store.list_chunks(ChunkFilter())
+    except Exception as error:
+        # Any failure here means the database is not reachable; one clear
+        # instruction beats a connection traceback.
+        raise SetupError(f"cannot reach Qdrant at {url} ({error}). Start it with: docker compose up -d") from error
+    if is_empty:
+        raise SetupError("the index is empty. Run: python src/ingest.py data/apple_10k_2026.htm")
+    return vector_store
+
+
+def load_system_prompt(today: date) -> str:
+    # The date lets the model judge how current a web figure is.
+    return SYSTEM_PROMPT_PATH.read_text().replace("{today}", today.isoformat())
+
+
+def print_event(event: AgentEvent) -> None:
+    description = describe_event(event)
+    if description:
+        print(description)
+
+
+def describe_event(event: AgentEvent) -> str | None:
+    """One line per step, like the assignment's "[Tool: Document QA - ...]" example."""
+    if isinstance(event, ModelCalled) and event.stop_reason == "tool_use" and event.text:
+        return f"[Agent] {event.text.strip()}"
+    if isinstance(event, ToolCalled):
+        arguments = ", ".join(f"{name}={json.dumps(value, ensure_ascii=False)}" for name, value in event.input.items())
+        line = f"[Tool: {event.name} - {arguments}]"
+        return f"{line} failed: {event.result_preview}" if event.is_error else line
+    if isinstance(event, AnswerGiven):
+        usage = event.total_usage
+        uncached_input = usage.input_tokens + usage.cache_creation_input_tokens
+        return (
+            f"\n{event.text}\n\n"
+            f"[Cost ${event.total_cost_usd:.2f} | input {uncached_input:,} + cached "
+            f"{usage.cache_read_input_tokens:,} tokens | output {usage.output_tokens:,} tokens]"
+        )
+    return None
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

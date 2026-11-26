@@ -336,6 +336,15 @@ Each line: the decision, then why.
   5% of the normal price.
 - **Refusal fallback is a config switch,** since not every model offers it
   (Claude Haiku 5.5 does not).
+- **Planning step in Phase 1 = the system prompt asks for a visible plan
+  before the first tool call;** the CLI prints it. The separate cheap
+  planner model stays a Phase 2 option.
+- **Live query tests are opt-in (`pytest -m live`).** They cost ~$0.25 and
+  need Qdrant; a plain `pytest` must stay free and offline.
+- **Phase 1 end-to-end result (2026-11-26):** both required queries match
+  the ground truth. Q1: 9.56% (45,765 / 478,834), first three risks, p. 32,
+  $0.07, 24 s. Q2: Apple 48.8% (p. 27), says the margin rose, follows MD&A
+  to Item 1A, Microsoft FY2026 67.9% from its earnings release, $0.15, 36 s.
 - **Codex works on its own branch in a separate git worktree** for
   well-specified tasks, commits there; Claude reviews the diff and the user
   approves the merge. Keeps design decisions with the user and avoids two

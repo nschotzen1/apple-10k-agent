@@ -65,7 +65,10 @@ class AnthropicClient:
     def check_model_supports_effort(self) -> None:
         """Fail at startup, not mid-question, if config.toml names an effort the model lacks."""
         # e.g. EffortCapability(low=CapabilitySupport(supported=True), ..., supported=True)
-        effort_capability = self._sdk_client.models.retrieve(self.model).capabilities.effort
+        try:
+            effort_capability = self._sdk_client.models.retrieve(self.model).capabilities.effort
+        except anthropic.APIError as error:
+            raise LLMUnavailableError(f"Claude API error: {error}") from error
         supported = [
             level
             for level in type(effort_capability).model_fields

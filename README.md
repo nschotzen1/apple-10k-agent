@@ -1,0 +1,115 @@
+# Apple 10-K Financial Research Assistant
+
+A command-line agent that answers questions about Apple's latest annual
+report (Form 10-K, fiscal 2026) with citations to section and page, and
+uses web search (Tavily) for what the filing cannot say, such as a
+competitor's current figures.
+
+Design decisions and their reasons are in [DECISIONS.md](DECISIONS.md);
+the facts the answers are checked against are in
+[tests/ground_truth.md](tests/ground_truth.md).
+
+## Setup
+
+Requires Python 3.11+ and Docker.
+
+1. Clone the repository.
+2. `python -m venv .venv && source .venv/bin/activate`
+3. `pip install -r requirements.txt`
+4. Copy `.env.example` to `.env` and add `ANTHROPIC_API_KEY` and
+   `TAVILY_API_KEY` (`TYPESAFE_API_KEY` is optional, see below).
+5. Start the vector database: `docker compose up -d`
+6. Index the filing (once, ~25 s): `python src/ingest.py data/apple_10k_2026.htm`
+
+The filing is already in `data/`: Apple's FY2026 10-K exactly as EDGAR
+serves it, from
+[Apple's filing index](https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193)
+(accession 0000320193-26-000026).
+
+## Run
+
+```
+python src/main.py                    # ask questions; "exit" to quit
+python src/main.py "your question"    # answer one question
+```
+
+Each step is printed as it happens (`[Agent] plan…`, `[Tool: search_10k - …]`),
+then the answer, its cost, and the path of the full trace in `logs/traces/`.
+
+### The two required queries
+
+```
+python src/main.py "What are Apple's top 3 risk factors mentioned in their latest 10-K, and what percentage of total revenue did they spend on R&D?"
+python src/main.py "How does Apple's gross margin compare to Microsoft's current gross margin, and what reasons does Apple cite in their 10-K for any margin pressure?"
+```
+
+or as tests against the ground truth (calls the paid APIs, ~$0.25):
+`pytest -m live tests/test_queries.py`
+
+## Tests
+
+`pytest` runs the offline suite (no API calls, ~30 s). Tests that need a
+key skip without it; `pytest -m live` runs the paid end-to-end queries.
+
+## Architecture
+
+```
+Indexing (once):  ingest.py
+  filing .htm -> parse into blocks -> label sections (Items) -> classify
+  Item 1A headings (rules, checked by Jev if enabled) -> label subsections
+  -> chunk (fits the embedding model; tables keep captions and headers)
+  -> embed + store in Qdrant with filing metadata
+
+Answering (each question):  main.py -> Agent.answer()
+  question -> Claude (system prompt + tool list)
+           -> tool calls -> tools run -> results back to Claude -> ... -> answer
+```
+
+- **How tools are registered:** each tool is a class in `src/tools/`
+  (name, input schema, `run()`); its description for the model is in
+  `prompts/tools/<name>.txt`. `src/tools/registry.py` lists every tool, and
+  `config.toml` `[tools] enabled` switches them on or off.
+- **How the agent picks tools:** Claude chooses, from the tool descriptions
+  and the rules in `prompts/system_prompt.txt` (plan first, read financial
+  statements for figures, web only for outside data, calculator for every
+  calculation, cite every claim). Our own loop in `src/agent.py` runs the
+  calls and stops at a round limit or a cost cap.
+- **Tools:** `search_10k`, `list_10k_subsections`, `read_10k_subsection`
+  (the document QA tool, `src/tools/document_qa.py`), `tavily_search`,
+  `calculator`.
+- **Citations:** every passage a tool returns starts with its source, e.g.
+  `Apple Inc. 10-K FY2026, Item 7 > Gross Margin, p. 27`. Page numbers are
+  the filing's printed page footers.
+- **Prompts:** `prompts/system_prompt.txt` and `prompts/tools/`.
+- **Settings:** `config.toml` (model, effort, cost cap, prices, tools,
+  Jev); secrets only in `.env`.
+- **Monitoring:** every model and tool call is an event; the CLI prints
+  them and `logs/traces/<time>_<id>.jsonl` keeps them all (tokens, cost,
+  duration, inputs, errors, Anthropic request ids).
+
+| Folder | What it holds |
+|---|---|
+| `src/ingestion/` | Turning the filing into labelled chunks |
+| `src/vector_db/` | Embedding model and the Qdrant store |
+| `src/llm_clients/` | Claude (agent) and Jev (heading checks) clients |
+| `src/tools/` | The agent's tools and their registry |
+| `src/agent.py`, `src/main.py` | The tool loop and the CLI |
+
+## Dependencies
+
+| Package | Why |
+|---|---|
+| `anthropic` | Claude, the agent's model (`claude-opus-5-5` by default) |
+| `tavily-python` | Web search, as the assignment requires |
+| `qdrant-client` | Vector database: filters on section and order by position, not only similarity |
+| `fastembed` | Local embedding model (`BAAI/bge-small-en-v1.5`): no API cost to index |
+| `beautifulsoup4`, `lxml` | Parsing the filing's HTML, including encoding detection |
+| `typesafe-sdk` | Jev: optional check of risk-factor heading classification at indexing |
+| `python-dotenv` | Loads API keys from `.env` |
+| `pytest` | Tests |
+
+## Not yet built (Phase 2)
+
+Follow-up questions with conversation memory, keyword (BM25) search beside
+meaning search, structured table extraction, a separate planner model,
+automatic cross-reference resolution, an OpenAI client.

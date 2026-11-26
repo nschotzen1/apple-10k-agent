@@ -42,7 +42,8 @@ FINAL_REPLY = dict(
 
 def fake_anthropic(replies: list[dict], sent_bodies: list[dict], status_code: int = 200) -> anthropic.Anthropic:
     def handle(request: httpx2.Request) -> httpx2.Response:
-        sent_bodies.append(json.loads(request.content))
+        if request.content:  # the Models API check is a GET with no body
+            sent_bodies.append(json.loads(request.content))
         body = replies.pop(0) if status_code == 200 else {"type": "error", "error": {"type": "api_error", "message": "boom"}}
         return httpx2.Response(status_code, json=body, headers={"request-id": "req_test"})
 
@@ -143,3 +144,8 @@ def test_live_model_supports_the_configured_effort_and_rejects_a_bad_one():
     client.check_model_supports_effort()
     with pytest.raises(ValueError, match="effort"):
         AnthropicClient(anthropic_sdk_client(), model=MODEL, effort="extreme", refusal_fallback=True).check_model_supports_effort()
+
+
+def test_effort_check_reports_an_api_failure_as_llm_unavailable():
+    with pytest.raises(LLMUnavailableError, match="boom"):
+        make_client([], [], status_code=500).check_model_supports_effort()
