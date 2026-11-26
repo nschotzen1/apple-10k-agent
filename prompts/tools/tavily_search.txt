@@ -1,0 +1,9 @@
+Search the web. Use it only for what Apple's 10-K cannot answer: other
+companies' figures (e.g. Microsoft's gross margin), current stock prices
+or market data, and news since the filing. Do not use it for Apple's own
+10-K figures; read the filing instead.
+
+Returns up to 5 results, each with title, URL and publication date, then
+a snippet. Cite the URL for every web figure, and state the period it
+covers (fiscal year, quarter, trailing twelve months) and its date.
+Prefer company filings and investor-relations pages over secondary sites.
