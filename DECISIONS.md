@@ -2,13 +2,15 @@
 
 Each line: the decision, then why.
 
-## Where we are (2026-11-25)
+## Where we are (2026-11-26)
 
-- Done: all decisions below; Step 0 ground truth in `tests/ground_truth.md`
-  (user to spot-check pages 6-7, 27, 32 in the browser).
-- Next: Phase 1, step 1 - the filing parser (`src/ingestion/filing_parser.py`)
-  with tests against the real filing. `.venv` exists (Python 3.11) with
-  beautifulsoup4 + lxml; no requirements.txt yet.
+- Done: Phase 1. Both required queries answered and tested against
+  `tests/ground_truth.md`; example outputs in `examples/`. Codex reviewed
+  it; the fixes agreed from that review are in (see the end of this file).
+- Open: the user's spot-check of the ground truth (pages 6-7, 27, 32);
+  Phase 2 (README, "Not yet built").
+- Entries below are in the order they were made; later ones supersede
+  earlier ones where they differ.
 
 ## Answer behavior (from the ground truth)
 
@@ -321,7 +323,8 @@ Each line: the decision, then why.
   (model, tokens, cost, time, stop reason, request id), tool call (input,
   duration, result size or error), answer. OpenTelemetry later, if wanted.
 - **Cost and effort control in `config.toml` `[agent]`:** model, effort,
-  `max_cost_per_question_usd` (our loop stops and says so). Prices copied
+  `max_cost_per_question_usd` (checked after each model reply, so one
+  reply can go past it; the loop then stops and says so). Prices copied
   from Anthropic's pricing page with the date (no API returns prices). At
   startup the Models API checks the model supports the chosen effort.
 - **Tavily via the official `tavily-python` package,** basic depth (1
@@ -357,3 +360,26 @@ Each line: the decision, then why.
   HTML parser reads them correctly and tolerates the malformed markup some
   filers produce; the XML parser would fail on any filing that isn't
   well-formed.
+
+## Codex review of Phase 1 (2026-11-26)
+
+- **Fixed:** subsection listings named a heading once per table under it
+  (Item 8: 73 instead of 20); tools asked for in the last allowed reply
+  ran for nothing; tests calling paid APIs ran under a plain `pytest`
+  when keys were exported (now all marked `live`); re-ingest deleted the
+  old chunks before embedding the new ones; a failing trace listener
+  stopped the answer; traces kept only 300 characters of each result; a
+  half-known page range printed "None"; startup errors blamed Qdrant for
+  embedding-model failures.
+- **Live query tests check meaning, not exact wording** (e.g. "rank", not
+  "order"), since the model phrases the same correct answer differently
+  each run.
+- **Deferred: scoping document tools to one filing.** Only one filing is
+  indexed; which filing a question means is a design question for when a
+  second one is added.
+- **Deferred: paging Qdrant listings.** The filing is 214 chunks against a
+  1,000 limit; a listing that reaches it logs a "truncated" warning.
+- **Kept: the registry's fixed factory signature.** With five tools it is
+  the clearer form; revisit when a tool needs a new dependency.
+- **Deferred to Phase 2: table headers shared across adjacent tables**
+  (the p. 27 percentage table loses its year row), with table extraction.

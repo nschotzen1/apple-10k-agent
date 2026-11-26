@@ -21,6 +21,10 @@ Requires Python 3.11+ and Docker.
 5. Start the vector database: `docker compose up -d`
 6. Index the filing (once, ~25 s): `python src/ingest.py data/apple_10k_2026.htm`
 
+The first run downloads the embedding model (about 70 MB, needs internet
+once) into fastembed's cache; after that, indexing and the tests run
+without it.
+
 The filing is already in `data/`: Apple's FY2026 10-K exactly as EDGAR
 serves it, from
 [Apple's filing index](https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193)
@@ -46,10 +50,15 @@ python src/main.py "How does Apple's gross margin compare to Microsoft's current
 or as tests against the ground truth (calls the paid APIs, ~$0.25):
 `pytest -m live tests/test_queries.py`
 
+Saved runs of both, with the plan, tool calls, answer and cost, are in
+[examples/](examples/).
+
 ## Tests
 
-`pytest` runs the offline suite (no API calls, ~30 s). Tests that need a
-key skip without it; `pytest -m live` runs the paid end-to-end queries.
+`pytest` runs every test that calls no paid API (~30 s; the first run
+needs the embedding model, see Setup). Tests that call Claude, Tavily or
+Jev are marked `live` and only run with `pytest -m live`; keys come from
+`.env`.
 
 ## Architecture
 
@@ -73,19 +82,23 @@ Answering (each question):  main.py -> Agent.answer()
   and the rules in `prompts/system_prompt.txt` (plan first, read financial
   statements for figures, web only for outside data, calculator for every
   calculation, cite every claim). Our own loop in `src/agent.py` runs the
-  calls and stops at a round limit or a cost cap.
+  calls and stops at a round limit or a cost limit (checked after each
+  model reply).
 - **Tools:** `search_10k`, `list_10k_subsections`, `read_10k_subsection`
   (the document QA tool, `src/tools/document_qa.py`), `tavily_search`,
   `calculator`.
 - **Citations:** every passage a tool returns starts with its source, e.g.
   `Apple Inc. 10-K FY2026, Item 7 > Gross Margin, p. 27`. Page numbers are
   the filing's printed page footers.
-- **Prompts:** `prompts/system_prompt.txt` and `prompts/tools/`.
-- **Settings:** `config.toml` (model, effort, cost cap, prices, tools,
+- **Prompts:** `prompts/system_prompt.txt` and `prompts/tools/`. Tool
+  descriptions are one file per tool rather than a single
+  `tool_descriptions.txt`, so adding a tool means adding its own file, and
+  a test checks every registered tool has one.
+- **Settings:** `config.toml` (model, effort, cost limit, prices, tools,
   Jev); secrets only in `.env`.
 - **Monitoring:** every model and tool call is an event; the CLI prints
   them and `logs/traces/<time>_<id>.jsonl` keeps them all (tokens, cost,
-  duration, inputs, errors, Anthropic request ids).
+  duration, inputs, full tool results, errors, Anthropic request ids).
 
 | Folder | What it holds |
 |---|---|
@@ -94,6 +107,7 @@ Answering (each question):  main.py -> Agent.answer()
 | `src/llm_clients/` | Claude (agent) and Jev (heading checks) clients |
 | `src/tools/` | The agent's tools and their registry |
 | `src/agent.py`, `src/main.py` | The tool loop and the CLI |
+| `examples/` | Saved runs of the two required queries |
 
 ## Dependencies
 

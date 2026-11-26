@@ -1,0 +1,59 @@
+[Agent processing...]
+[Agent] To answer this, I will: 1) pull Apple's net sales, cost of sales and gross margin from the income statement (Item 8); 2) read the MD&A "Gross Margin" topic (Item 7) for the reasons behind the change; 3) search the web for Microsoft's latest gross margin; 4) compute and compare with the calculator.
+[Tool: list_10k_subsections - item="7"]
+[Tool: search_10k - query="total net sales cost of sales gross margin Consolidated Statements of Operations", item="8"]
+[Tool: tavily_search - query="Microsoft gross margin fiscal year 2026 annual report"]
+[Tool: read_10k_subsection - item="7", subsection="Gross Margin"]
+[Tool: calculator - expression="233602 / 478834 * 100"]
+[Tool: calculator - expression="195201 / 416161 * 100"]
+[Tool: calculator - expression="225465 / 331839 * 100"]
+[Tool: calculator - expression="193893 / 281724 * 100"]
+[Tool: tavily_search - query="Microsoft FY27 Q1 earnings September 30 2026 gross margin"]
+[Tool: calculator - expression="62559 / 92279 * 100"]
+[Tool: calculator - expression="225465 / 331839 * 100 - 233602 / 478834 * 100"]
+[Tool: search_10k - query="gross margins subject to volatility and downward pressure", item="1A"]
+[Tool: read_10k_subsection - item="7", subsection="Tariffs and Other Measures"]
+[Tool: calculator - expression="62559 / 92279 * 100 - 233602 / 478834 * 100"]
+[Tool: calculator - expression="233602 / 478834 * 100 - 195201 / 416161 * 100"]
+[Tool: calculator - expression="225465 / 331839 * 100 - 193893 / 281724 * 100"]
+
+**Short answer:** Apple's gross margin is about 19 percentage points below Microsoft's: 48.8% for Apple versus about 67.9% for Microsoft. But Apple's 10-K does not show margin pressure in fiscal 2026. Apple's gross margin rose by about 1.9 points, while Microsoft's fell. The filing does name costs that held back the gain, and it warns that margins in general face "volatility and downward pressure."
+
+**The comparison**
+
+| | Period | Gross margin |
+|---|---|---|
+| Apple | FY2026 (ended Sep 26, 2026) | $233,602M ÷ $478,834M = **48.79%** (FY2025: 46.91%) |
+| Microsoft | FY2026 (ended Jun 30, 2026) | $225,465M ÷ $331,839M = **67.94%** (FY2025: 68.82%) |
+| Microsoft | Q1 FY2027 (quarter ended Sep 30, 2026) | $62,559M ÷ $92,279M = **67.79%** |
+
+- **Apple** [10-K FY2026, Item 8, Consolidated Statements of Operations, p. 32]. The filing rounds these to 48.8% and 46.9% [10-K FY2026, Item 7, Gross Margin, p. 27]. Products earned 39.3% and Services 76.2%, so Apple's mix of mostly hardware explains much of the gap.
+- **Microsoft** figures come from outside the 10-K, from Microsoft's own earnings releases. The full-year figures are from the FY26 Q4 release (https://www.microsoft.com/en-us/investor/earnings/fy-2026-q4/press-release-webcast). The quarterly figures are from the Q1 FY2027 release dated October 28, 2026 (https://www.microsoft.com/en-us/investor/earnings/fy-2027-q1/press-release-webcast).
+- **Gap:** 19.2 points on a full-year basis, or 19.0 points using Microsoft's latest quarter. Investing.com puts Microsoft's trailing-twelve-month margin at 67.7% (https://www.investing.com/pro/NASDAQGS:MSFT/explorer/gp_margin; no publication date given).
+- **Different fiscal years:** Apple's year ends in late September and Microsoft's ends June 30, so the full-year figures overlap by only about nine months.
+- **Opposite directions:** Apple's margin rose 1.88 points, while Microsoft's fell 0.88 points. Microsoft attributes its decline to spending on AI infrastructure and growing AI usage (https://www.microsoft.com/en-us/investor/earnings/fy-2026-q3/performance).
+
+**What Apple's 10-K says about margins**
+
+1. **What changed in FY2026**
+   - Products margin rose because of product mix and tariff refunds, partly offset by higher costs, including memory [Item 7, Gross Margin, p. 27].
+   - Services margin rose because of a different mix of services, partly offset by higher costs [same, p. 27].
+   - The tariff refunds came after the Supreme Court struck down certain tariffs on February 20, 2026. Apple records refunds as a reduction of products cost of sales [Item 7, Tariffs and Other Measures, p. 25].
+2. **Pressure ahead.** Apple says its gross margins "will be subject to volatility and downward pressure" [Item 7, Gross Margin, p. 27]. The causes it lists include:
+   - Rising costs and tight supply for key parts: advanced chips, memory and storage. Apple expects these trends to "intensify for memory and storage" and says its price increases may not offset them and could reduce demand [Item 1A, Financial Risks, p. 18; Item 1A, Business Risks, p. 9].
+   - New or higher tariffs, including possible Section 232 semiconductor measures and Section 301 actions, and retaliation by other countries [Item 1A, p. 18; Item 7, Tariffs and Other Measures, p. 25].
+   - Pricing pressure and competition, shorter product life cycles, and higher costs for outside manufacturing and services content [Item 1A, p. 18].
+   - Shifts in product, regional, currency or sales-channel mix, including changes forced by regulation; spending on AI; changes to licensing deals; and new products with lower margins [Item 1A, p. 18].
+   - Exchange rates and inflation [Item 1A, Financial Risks, p. 18].
+
+All percentages are my calculations, rounded to two decimals.
+
+**Sources**
+- Apple 10-K FY2026: Item 8, Consolidated Statements of Operations (p. 32); Item 7, Gross Margin (p. 27) and Tariffs and Other Measures (p. 25); Item 1A, Financial Risks (p. 18) and Business Risks (p. 9)
+- Microsoft FY26 Q4 release: https://www.microsoft.com/en-us/investor/earnings/fy-2026-q4/press-release-webcast
+- Microsoft FY27 Q1 release: https://www.microsoft.com/en-us/investor/earnings/fy-2027-q1/press-release-webcast
+- Microsoft FY26 Q3 performance: https://www.microsoft.com/en-us/investor/earnings/fy-2026-q3/performance
+- Investing.com: https://www.investing.com/pro/NASDAQGS:MSFT/explorer/gp_margin
+
+[Cost $0.15 | input 15,335 + cached 44,283 tokens | output 3,433 tokens]
+[Trace: logs/traces/20261126-165249_449443db.jsonl]
