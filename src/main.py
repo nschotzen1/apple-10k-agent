@@ -78,7 +78,11 @@ def _parse_arguments(argv: list[str]) -> argparse.Namespace:
 def ask(agent: Agent, question: str, trace_log: TraceLog) -> None:
     print("[Agent processing...]")
     agent.answer(question)  # print_event shows each step and the answer
-    print(f"[Trace: {trace_log.current_path.relative_to(PROJECT_ROOT)}]")
+    if trace_log.current_path is None:
+        # The agent logged why; the answer above is still complete.
+        print("[Trace: not written, see the error above]")
+    else:
+        print(f"[Trace: {trace_log.current_path.relative_to(PROJECT_ROOT)}]")
 
 
 def build_agent(settings: Settings, listeners: list[EventListener]) -> Agent:

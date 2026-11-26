@@ -1,4 +1,5 @@
 import json
+import shutil
 
 from agent_events import AnswerGiven, ModelCalled, QuestionAsked, ToolCalled
 from llm_clients.llm_client import TokenUsage
@@ -43,3 +44,18 @@ def test_missing_folder_is_created(tmp_path):
     write_one_question(trace_log, "abc12345")
 
     assert trace_log.current_path.exists()
+
+
+def test_a_question_whose_file_cannot_be_created_has_no_trace_path(tmp_path):
+    traces = tmp_path / "traces"
+    trace_log = TraceLog(traces)
+    trace_log(QuestionAsked(question_id="first", question="Q1"))
+    shutil.rmtree(traces)
+    traces.write_text("a file where the folder should be")
+
+    try:
+        trace_log(QuestionAsked(question_id="second", question="Q2"))
+    except OSError:
+        pass  # the agent catches listener errors; the path must not point at Q1's file
+
+    assert trace_log.current_path is None

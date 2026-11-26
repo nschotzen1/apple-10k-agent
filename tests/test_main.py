@@ -72,3 +72,16 @@ def test_words_after_the_command_are_one_question(monkeypatch):
     cli.main(["What", "is", "R&D?"])
 
     assert asked == ["What is R&D?"]
+
+
+class AnsweringAgent:
+    def answer(self, question):
+        return "an answer"
+
+
+def test_answer_is_kept_when_no_trace_could_be_written(capsys, tmp_path):
+    trace_log = cli.TraceLog(tmp_path)  # no question reached it, so no file
+
+    cli.ask(AnsweringAgent(), "What is R&D?", trace_log)
+
+    assert "[Trace: not written" in capsys.readouterr().out
