@@ -390,3 +390,8 @@ Each line: the decision, then why.
   tool results, which is enough to check a figure. A checker isn't worth
   building for this exercise. (Prompted by "R&D grew 32%", which the trace
   showed was copied from the filing's change column, not made up.)
+- **No conversation history.** The assignment asks for a CLI where users
+  "type queries and get responses" and says "No need to build a web UI or
+  chat application"; the required queries and bonuses are all
+  single-question. Each question is answered on its own. If wanted later:
+  SQLite (`conversations`, `turns` with question, answer, trace path, cost).

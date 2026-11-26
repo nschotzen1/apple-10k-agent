@@ -124,9 +124,13 @@ Answering (each question):  main.py -> Agent.answer()
 
 ## Not yet built (Phase 2)
 
-Follow-up questions with conversation memory, keyword (BM25) search beside
+Keyword (BM25) search beside
 meaning search, structured table extraction, a separate planner model,
 automatic cross-reference resolution, an OpenAI client.
+
+Left out on purpose: follow-up questions with conversation history. The
+assignment asks for single questions ("No need to build a ... chat
+application"); see DECISIONS.md.
 
 ## Known issues
 
