@@ -383,3 +383,10 @@ Each line: the decision, then why.
   the clearer form; revisit when a tool needs a new dependency.
 - **Deferred to Phase 2: table headers shared across adjacent tables**
   (the p. 27 percentage table loses its year row), with table extraction.
+- **Unsourced numbers in answers: a known issue, checked by hand from the
+  traces; no checker built.** Every number the agent states should come
+  from a tool result or the calculator; the prompt says so but nothing
+  enforces it. Each trace in `logs/traces/` holds the answer and the full
+  tool results, which is enough to check a figure. A checker isn't worth
+  building for this exercise. (Prompted by "R&D grew 32%", which the trace
+  showed was copied from the filing's change column, not made up.)

@@ -127,3 +127,12 @@ Answering (each question):  main.py -> Agent.answer()
 Follow-up questions with conversation memory, keyword (BM25) search beside
 meaning search, structured table extraction, a separate planner model,
 automatic cross-reference resolution, an OpenAI client.
+
+## Known issues
+
+- **A number in an answer may not come from a tool.** The system prompt
+  requires every figure to come from the filing, the web or the calculator,
+  but nothing enforces it. To check a figure, open the trace printed under
+  the answer (`logs/traces/<time>_<id>.jsonl`): its `ToolCalled` lines hold
+  each tool's full result. One case was checked: "R&D grew 32%" came from
+  the filing's own change column (Item 7, p. 27).
