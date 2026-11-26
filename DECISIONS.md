@@ -292,6 +292,42 @@ Each line: the decision, then why.
   `use_jev = true` with no TYPESAFE_API_KEY warns and continues on rules.
 - **`.env` loaded with python-dotenv 1.2.4**: the standard small library
   for it; only `main()` entry points load it, so tests never read real keys.
+- **Agent model: `claude-opus-5-5` at effort `high`, both in `config.toml`.**
+  Opus 5.5 is Anthropic's current default model; its own effort default is
+  `medium`, raised because answer quality is what's graded. Switching
+  model or effort is a config edit, not code. (User, 2026-11-26.)
+- **Follow-up questions (conversation memory): wanted, not in Phase 1.**
+  Where history is stored (which DB) and its schema get their own
+  discussion first. Phase 1 `Agent.answer(question)` stays stateless.
+- **`LLMClient` interface now (option A).** Neutral fields (text, tool
+  calls, usage) plus the provider's own reply as an opaque item the agent
+  sends back unchanged, because Claude requires its earlier reply, thinking
+  blocks included, to come back exactly as it was.
+- **A tool = schema in code + description in `prompts/tools/<name>.txt`.**
+  The schema must match what `run()` accepts, so it is code; the
+  description is a prompt, and the spec wants prompts in files. Paired by
+  name; a test checks every tool has exactly one description file. One file
+  per tool instead of the spec's single `tool_descriptions.txt`: no
+  home-made section parser (README says why).
+- **Explicit tool registry, on/off per tool in `config.toml`.** Adding a
+  tool = code file + description file + one registry line. No
+  auto-discovery (magic). Admins may later change config/descriptions, never
+  upload code; runtime-added tools would come through MCP.
+- **Three 10-K tools:** `search_10k`, `list_10k_subsections`,
+  `read_10k_subsection`: each easy for the model to pick, each one store
+  call. Not one tool with an `action` field.
+- **Monitoring: the agent emits events; the CLI prints them and a JSON-lines
+  trace per question goes to `logs/traces/`.** Events: question, LLM call
+  (model, tokens, cost, time, stop reason, request id), tool call (input,
+  duration, result size or error), answer. OpenTelemetry later, if wanted.
+- **Cost and effort control in `config.toml` `[agent]`:** model, effort,
+  `max_cost_per_question_usd` (our loop stops and says so). Prices copied
+  from Anthropic's pricing page with the date (no API returns prices). At
+  startup the Models API checks the model supports the chosen effort.
+- **Tavily via the official `tavily-python` package,** basic depth (1
+  credit per search), at most 5 results.
+- **Calculator parses arithmetic itself (Python `ast`), never `eval`:** the
+  model writes the expression, so it must not be able to run code.
 - **Codex works on its own branch in a separate git worktree** for
   well-specified tasks, commits there; Claude reviews the diff and the user
   approves the merge. Keeps design decisions with the user and avoids two

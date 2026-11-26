@@ -1,0 +1,7 @@
+Evaluate an arithmetic expression exactly. Use it for every calculation
+instead of doing arithmetic yourself, e.g. a percentage of revenue
+("45765 / 478834 * 100") or a difference between two margins.
+
+Write plain numbers without thousands separators or units ("45765", not
+"$45,765"). Supported: + - * / ** and parentheses. The result is rounded
+to 6 decimal places; state the rounding you use in the answer.
