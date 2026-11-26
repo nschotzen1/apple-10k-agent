@@ -57,6 +57,21 @@ Saved runs of both, with the plan, tool calls, answer and cost, are in
 and complete result, so each figure and URL in the answer can be traced
 to what a tool returned, without running a query.
 
+### Watching the agent (monitoring page)
+
+```
+python src/dashboard.py                      # live: questions asked in the CLI
+python src/dashboard.py --traces examples    # the two saved example runs, free
+```
+
+Open http://127.0.0.1:8765 beside the CLI. It shows the models, the APIs
+in use (and whether each key is set, never its value), the enabled tools,
+every question with its status, cost and latency, and for the selected
+question each step as it happens: the plan, each model round (tokens,
+cost, time), each tool call with its input and what it returned, and the
+answer. Latency is split into model, tools and other time. The page only
+reads `logs/traces/` and `config.toml`, so it never calls a model.
+
 ## Tests
 
 `pytest` runs every test that calls no paid API (~30 s; the first run
@@ -117,6 +132,9 @@ Answering (each question):  main.py -> Agent.answer()
 - **Monitoring:** every model and tool call is an event; the CLI prints
   them and `logs/traces/<time>_<id>.jsonl` keeps them all (tokens, cost,
   duration, inputs, full tool results, errors, Anthropic request ids).
+  `src/trace_summary.py` turns traces into totals and breakdowns;
+  `src/dashboard.py` serves them with `src/dashboard.html` (standard
+  library only, bound to 127.0.0.1).
 
 | Folder | What it holds |
 |---|---|
@@ -125,6 +143,7 @@ Answering (each question):  main.py -> Agent.answer()
 | `src/llm_clients/` | The Claude client behind the agent's model interface |
 | `src/tools/` | The agent's tools and their registry |
 | `src/agent.py`, `src/main.py` | The tool loop and the CLI |
+| `src/trace_summary.py`, `src/dashboard.py`, `src/dashboard.html` | The monitoring page |
 | `examples/` | Saved runs of the two required queries |
 
 ## Dependencies

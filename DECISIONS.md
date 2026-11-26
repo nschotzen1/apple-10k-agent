@@ -7,7 +7,7 @@ Each line: the decision, then why.
 - Done: both required queries and all four bonuses, tested against
   `tests/ground_truth.md`; example outputs in `examples/`. Two Codex
   reviews; the agreed fixes are in (see the end of this file).
-- In progress: a local monitoring page (`src/dashboard.py`).
+- Done: a local monitoring page (`src/dashboard.py`).
 - Open: the user's spot-check of the ground truth (pages 6-7, 27, 32).
 - Entries below are in the order they were made; later ones supersede
   earlier ones where they differ.

@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Monitor</title>
+<style>
+  /* Colours as variables so dark mode only redefines them. */
+  :root {
+    --page: #f6f7f9; --card: #ffffff; --text: #1c1f24; --muted: #5f6873; --line: #e2e5ea;
+    --accent: #2f6fdf; --model: #2f6fdf; --tool: #e08a1e; --other: #a3acb8;
+    --ok: #1f8a4c; --running: #2f6fdf; --bad: #c43d3d; --code: #f0f2f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #14171b; --card: #1d2126; --text: #e6e8eb; --muted: #9aa3ad; --line: #2e343b;
+      --accent: #6c9cf0; --model: #6c9cf0; --tool: #f0a644; --other: #6b737d;
+      --ok: #4cc07f; --running: #6c9cf0; --bad: #ec6b6b; --code: #262b31;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 14px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { margin: 0; font-size: 18px; }
+  .muted { color: var(--muted); }
+  main { padding: 16px 24px; display: grid; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+  .card h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .split { display: grid; gap: 16px; grid-template-columns: minmax(260px, 1fr) minmax(0, 2.2fr); align-items: start; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; } main, header { padding-left: 16px; padding-right: 16px; } }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+  dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 2px 8px; border-radius: 10px; background: var(--code); font-size: 12px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 24px; }
+  .stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; }
+  td.number, th.number { text-align: right; }
+  .questions { list-style: none; margin: 0; padding: 0; }
+  .questions li { padding: 8px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; }
+  .questions li:hover { background: var(--code); }
+  .questions li.selected { border-color: var(--accent); }
+  .questions .text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .badge { font-size: 11px; font-weight: 600; text-transform: uppercase; }
+  .answered { color: var(--ok); } .running { color: var(--running); } .failed, .unfinished, .error { color: var(--bad); }
+  .bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--code); margin: 6px 0; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .timeline { list-style: none; margin: 0; padding: 0; }
+  .timeline > li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .offset { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .kind { font-weight: 600; }
+  pre { margin: 6px 0 0; padding: 8px; background: var(--code); border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.45 ui-monospace, Menlo, monospace; max-height: 420px; overflow: auto; }
+  details summary { cursor: pointer; color: var(--accent); margin-top: 4px; }
+  .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; }
+  .live.stale { background: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Agent Monitor</h1>
+  <span class="muted">Apple 10-K research assistant</span>
+  <span class="muted" id="folder"></span>
+  <span class="muted"><span class="live" id="live"></span><span id="refreshed">connecting…</span></span>
+</header>
+<main>
+  <div class="row">
+    <section class="card"><h2>Models</h2><dl id="models"></dl></section>
+    <section class="card"><h2>APIs and tools</h2><dl id="apis"></dl></section>
+    <section class="card"><h2>All questions</h2><div class="stats" id="totals"></div></section>
+  </div>
+  <section class="card"><h2>Tool use, all questions</h2><div id="all-tools"></div></section>
+  <div class="split">
+    <section class="card"><h2>Questions</h2><ul class="questions" id="questions"></ul></section>
+    <section class="card" id="detail"><h2>Question</h2><p class="muted">Select a question.</p></section>
+  </div>
+</main>
+<script>
+// Polls the server every 2 seconds; the server reads the trace files fresh
+// each time, so a question answered in the CLI appears step by step.
+const REFRESH_MILLISECONDS = 2000;
+let selectedId = null;
+// Expanded tool results stay open across refreshes; keyed by event position.
+const openResults = new Set();
+// What was last drawn: redrawing only on change keeps your scroll position
+// and text selection while you read a finished question.
+let drawnOverview = "";
+let drawnDetail = "";
+
+function escapeHtml(text) {
+  // Tool results hold web pages' text: never insert them as HTML.
+  return String(text).replace(/[&<>"']/g, (character) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[character]));
+}
+const dollars = (amount) => "$" + amount.toFixed(amount < 1 ? 4 : 2);
+// Local tools take milliseconds; "0.0 s" would hide them.
+const seconds = (value) => (value < 1 ? Math.round(value * 1000) + " ms" : value.toFixed(1) + " s");
+const count = (value) => value.toLocaleString();
+const clockTime = (iso) => new Date(iso).toLocaleString();
+
+function definitionList(pairs) {
+  return pairs.map(([term, value]) => `<dt>${escapeHtml(term)}</dt><dd>${value}</dd>`).join("");
+}
+
+function toolTable(tools) {
+  const names = Object.keys(tools);
+  if (names.length === 0) return '<p class="muted">No tool calls.</p>';
+  const rows = names.map((name) => {
+    const tool = tools[name];
+    const errors = tool.errors ? `<span class="error">${tool.errors}</span>` : "0";
+    return `<tr><td>${escapeHtml(name)}</td><td class="number">${tool.calls}</td><td class="number">${seconds(tool.seconds)}</td><td class="number">${seconds(tool.seconds / tool.calls)}</td><td class="number">${errors}</td></tr>`;
+  });
+  return `<table><tr><th>Tool</th><th class="number">Calls</th><th class="number">Total time</th><th class="number">Per call</th><th class="number">Errors</th></tr>${rows.join("")}</table>`;
+}
+
+function renderOverview(overview) {
+  const setup = overview.setup;
+  document.getElementById("folder").textContent = "Reading " + overview.traces_folder;
+  document.getElementById("models").innerHTML = definitionList([
+    ["Agent model", `<b>${escapeHtml(setup.agent.model)}</b> (Anthropic)`],
+    ["Effort", escapeHtml(setup.agent.effort)],
+    ["Limits", `${setup.agent.max_tool_rounds} rounds, $${setup.agent.max_cost_per_question_usd.toFixed(2)} per question`],
+    ["Embedding model", `${escapeHtml(setup.embedding_model)} (local, fastembed)`],
+    ["Vector database", `Qdrant at ${escapeHtml(setup.qdrant_url)}`],
+  ]);
+  const apiRows = setup.apis.map((api) => [
+    api.name,
+    `${escapeHtml(api.purpose)} · ${api.key_set ? '<span class="answered">key set</span>' : '<span class="error">key missing</span>'}`,
+  ]);
+  const toolChips = '<div class="chips">' + setup.tools.map((tool) => `<span class="chip">${escapeHtml(tool)}</span>`).join("") + "</div>";
+  document.getElementById("apis").innerHTML = definitionList([...apiRows, ["Tools", toolChips]]);
+
+  const totals = overview.totals;
+  document.getElementById("totals").innerHTML = [
+    ["Questions", totals.questions],
+    ["Spent", dollars(totals.cost_usd)],
+    ["Model time", seconds(totals.model_seconds)],
+    ["Tool time", seconds(totals.tool_seconds)],
+  ].map(([label, value]) => `<div class="stat"><span class="muted">${label}</span><b>${value}</b></div>`).join("");
+  document.getElementById("all-tools").innerHTML = toolTable(totals.tools);
+
+  if (selectedId === null && overview.questions.length > 0) selectedId = overview.questions[0].id;
+  document.getElementById("questions").innerHTML = overview.questions.map((question) => `
+    <li data-id="${escapeHtml(question.id)}" class="${question.id === selectedId ? "selected" : ""}">
+      <span class="badge ${question.status}">${question.status}</span>
+      <span class="muted"> · ${clockTime(question.started)} · ${dollars(question.cost_usd)} · ${seconds(question.total_seconds)}</span>
+      <div class="text">${escapeHtml(question.question)}</div>
+    </li>`).join("") || '<li class="muted">No questions yet. Ask one with python src/main.py.</li>';
+}
+
+function latencyBar(summary) {
+  const total = summary.model_seconds + summary.tool_seconds + summary.other_seconds || 1;
+  const part = (value, colour) => `<div style="width:${(100 * value) / total}%;background:var(${colour})"></div>`;
+  return `<div class="bar">${part(summary.model_seconds, "--model")}${part(summary.tool_seconds, "--tool")}${part(summary.other_seconds, "--other")}</div>
+    <div class="legend">
+      <span><span class="swatch" style="background:var(--model)"></span>Model ${seconds(summary.model_seconds)}</span>
+      <span><span class="swatch" style="background:var(--tool)"></span>Tools ${seconds(summary.tool_seconds)}</span>
+      <span><span class="swatch" style="background:var(--other)"></span>Other ${seconds(summary.other_seconds)}</span>
+    </div>`;
+}
+
+function timelineItem(item, position) {
+  let body;
+  switch (item.event) {
+    case "QuestionAsked":
+      body = `<span class="kind">Question</span><div>${escapeHtml(item.question)}</div>`;
+      break;
+    case "ModelCalled": {
+      const usage = item.usage;
+      body = `<span class="kind">Model round ${item.round_number}</span>
+        <span class="muted"> · ${escapeHtml(item.model)} · ${seconds(item.seconds)} · ${dollars(item.cost_usd)} · stop: ${escapeHtml(item.stop_reason)}</span>
+        <div class="muted">tokens: input ${count(usage.input_tokens)}, cached ${count(usage.cache_read_input_tokens)}, cache write ${count(usage.cache_creation_input_tokens)}, output ${count(usage.output_tokens)}</div>
+        ${item.text ? `<pre>${escapeHtml(item.text)}</pre>` : ""}`;
+      break;
+    }
+    case "ModelCallFailed":
+      body = `<span class="kind error">Model call failed</span><span class="muted"> · round ${item.round_number} · ${seconds(item.seconds)}</span><pre>${escapeHtml(item.error)}</pre>`;
+      break;
+    case "ToolCalled": {
+      const open = openResults.has(position) ? "open" : "";
+      body = `<span class="kind ${item.is_error ? "error" : ""}">Tool: ${escapeHtml(item.name)}${item.is_error ? " (error)" : ""}</span>
+        <span class="muted"> · ${seconds(item.seconds)}</span>
+        <pre>${escapeHtml(JSON.stringify(item.input))}</pre>
+        <details data-position="${position}" ${open}><summary>What it returned (${count(item.result.length)} characters)</summary><pre>${escapeHtml(item.result)}</pre></details>`;
+      break;
+    }
+    case "AnswerGiven":
+      body = `<span class="kind answered">Answer</span><span class="muted"> · total ${dollars(item.total_cost_usd)}</span><pre>${escapeHtml(item.text)}</pre>`;
+      break;
+    default:
+      body = `<span class="kind">${escapeHtml(item.event)}</span>`;
+  }
+  return `<li><span class="offset">+${item.offset_seconds.toFixed(1)} s</span><div>${body}</div></li>`;
+}
+
+function renderDetail(detail) {
+  const summary = detail.summary;
+  const tokens = summary.tokens;
+  document.getElementById("detail").innerHTML = `
+    <h2>Question · <span class="badge ${summary.status}">${summary.status}</span></h2>
+    <p><b>${escapeHtml(summary.question)}</b></p>
+    <div class="stats">
+      <div class="stat"><span class="muted">Cost</span><b>${dollars(summary.cost_usd)}</b></div>
+      <div class="stat"><span class="muted">Latency</span><b>${seconds(summary.total_seconds)}</b></div>
+      <div class="stat"><span class="muted">Model rounds</span><b>${summary.model_rounds}</b></div>
+      <div class="stat"><span class="muted">Tokens in / cached / out</span><b>${count(tokens.input + tokens.cache_write)} / ${count(tokens.cache_read)} / ${count(tokens.output)}</b></div>
+    </div>
+    ${latencyBar(summary)}
+    <h2 style="margin-top:14px">Tools used</h2>${toolTable(summary.tools)}
+    <h2 style="margin-top:14px">Steps</h2>
+    <ul class="timeline">${detail.timeline.map(timelineItem).join("")}</ul>`;
+}
+
+async function fetchJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(url + " answered " + response.status);
+  return response.json();
+}
+
+async function refresh() {
+  const live = document.getElementById("live");
+  try {
+    const overview = await fetchJson("/api/overview");
+    if (JSON.stringify(overview) !== drawnOverview) {
+      renderOverview(overview);
+      drawnOverview = JSON.stringify(overview);
+    }
+    if (selectedId !== null) {
+      const detail = await fetchJson("/api/question?id=" + encodeURIComponent(selectedId));
+      if (JSON.stringify(detail) !== drawnDetail) {
+        renderDetail(detail);
+        drawnDetail = JSON.stringify(detail);
+      }
+    }
+    live.classList.remove("stale");
+    document.getElementById("refreshed").textContent = "updated " + new Date().toLocaleTimeString();
+  } catch (error) {
+    live.classList.add("stale");
+    document.getElementById("refreshed").textContent = "cannot reach the dashboard server (" + error.message + ")";
+  }
+}
+
+document.getElementById("questions").addEventListener("click", (event) => {
+  const item = event.target.closest("li[data-id]");
+  if (!item) return;
+  selectedId = item.dataset.id;
+  openResults.clear();
+  drawnOverview = "";  // redraw the list so the new selection is outlined
+  refresh();
+});
+// "toggle" does not bubble, so it is caught on the way down (capture).
+document.getElementById("detail").addEventListener("toggle", (event) => {
+  const position = Number(event.target.dataset.position);
+  if (event.target.open) openResults.add(position); else openResults.delete(position);
+}, true);
+
+refresh();
+setInterval(refresh, REFRESH_MILLISECONDS);
+</script>
+</body>
+</html>
