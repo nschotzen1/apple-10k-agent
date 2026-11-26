@@ -4,7 +4,8 @@
     python src/ingest.py data/apple_10k_2026.htm
 
 Steps run in a fixed order (each needs the one before):
-parse -> sections -> classify headings -> subsections -> chunk -> embed and store.
+parse -> sections -> classify headings -> subsections -> chunk -> cross-references
+-> embed and store.
 """
 
 import argparse
