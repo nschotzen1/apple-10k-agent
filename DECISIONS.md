@@ -413,11 +413,13 @@ Each line: the decision, then why.
   tags give each number in 37 of 68 tables (statements, Notes) its exact
   period, and an offline test asserts every tagged number's column header
   holds its period's year. MD&A tables are not tagged.
-- **Jev checks the untagged tables at ingest** (aligned / misaligned, plus
-  whether an inherited header belongs), and only flags: it cannot produce a
-  corrected table. Optional like the heading check. Its accuracy is
-  measured first on tagged tables (XBRL truth), correct and with a column
-  deliberately shifted.
+- **No Jev check on tables (tried, measured, dropped).** Asked whether each
+  untagged table was read right, Jev raised no false alarms on 15 correct
+  tables but caught only 10 of 15 with a row shifted one column, and
+  flagged none of the 20 real untagged tables. It added nothing the XBRL
+  test and the p. 27 tests do not already give, so it is not worth the
+  extra code and API dependency at ingest. Tables are read by the
+  heuristics alone, checked by those tests.
 - **Rejected: Claude converting each table at ingest.** Layout-independent,
   but varies between runs, costs per filing and needs its own validation;
   the next step if another filer's tables fail the XBRL test.
