@@ -1,43 +1,45 @@
 [Agent processing...]
-[Agent] To answer this, I will: 1) list the Item 1A risk factors to take the first three in filing order (the 10-K does not rank them); 2) read the income statement in Item 8 for total net sales and R&D expense; 3) work out R&D as a percentage of net sales with the calculator.
+[Agent] To answer this, I will: 1) list the Item 1A risk factors and take the first three in filing order, then read them; 2) get R&D expense and total net sales from the income statement in Item 8; 3) work out R&D as a share of net sales with the calculator.
 [Tool: list_10k_subsections - item="1A"]
 [Tool: list_10k_subsections - item="8"]
 [Tool: read_10k_subsection - item="8", subsection="CONSOLIDATED STATEMENTS OF OPERATIONS"]
-[Tool: read_10k_subsection - item="1A", subsection="The Company’s operations and performance depend significantly"]
+[Tool: read_10k_subsection - item="1A", subsection="The Company’s operations and performance depend significantly on global"]
 [Tool: read_10k_subsection - item="1A", subsection="The Company’s business can be impacted by political events"]
-[Tool: read_10k_subsection - item="1A", subsection="Global markets for the Company’s products"]
+[Tool: read_10k_subsection - item="1A", subsection="Global markets for the Company’s products and services are highly competitive"]
 [Tool: calculator - expression="45765 / 478834 * 100"]
 [Tool: calculator - expression="34550 / 416161 * 100"]
 [Tool: search_10k - query="research and development expense percentage of total net sales increase", item="7"]
 
-In fiscal 2026 (year ended September 26, 2026), Apple spent **about 9.56% of total net sales on R&D**: $45,765M of $478,834M. The 10-K rounds this to 10%. Apple's 10-K does not rank its risk factors, so for the "top 3" I've used the first three in the order the filing lists them. All three are in the "Macroeconomic and Industry Risks" group.
+Apple spent **about 9.56% of its total revenue on R&D in fiscal 2026**, which ended September 26, 2026. Its 10-K doesn't rank its risk factors, so I've taken the "top 3" to be the first three it lists: **(1) global and regional economic conditions, (2) political events, trade disputes and other business interruptions, and (3) competition and rapid technological change.**
 
-**Top 3 risk factors (first three of 28 in filing order)**
-1. **The economy.** Results depend heavily on global and regional economic conditions. Recession, inflation, higher interest rates, tighter credit and currency swings can reduce consumer demand. They can also strain Apple's suppliers, carriers and other partners. Most of Apple's sales and supplier facilities are outside the U.S. [10-K FY2026, Item 1A, Macroeconomic and Industry Risks, p. 6]
-2. **Geopolitics, trade and disruptions.** Political events, trade disputes, conflict, natural disasters, public health issues and industrial accidents can disrupt the business. Much of Apple's manufacturing is done by partners mainly in China mainland, India, Japan, South Korea, Taiwan and Vietnam. The filing names the U.S. tariffs announced from Q2 2025 and the retaliation by other countries as an ongoing uncertainty. [10-K FY2026, Item 1A, Macroeconomic and Industry Risks, pp. 6–7]
-3. **Competition and fast-changing technology.** Apple faces aggressive price competition, short product life cycles and competitors copying its products. It must keep investing heavily in R&D, and it now names failing to keep up in artificial intelligence as a risk. [10-K FY2026, Item 1A, Macroeconomic and Industry Risks, pp. 7–8]
+**First three risk factors, in the order the filing lists them (28 in total)**
 
-*My own judgment, not the filing's:* the three I consider most material are:
-- **Trade and tariffs (#2):** most of Apple's supply chain is concentrated in a few Asian countries, and the tariffs are already in place.
-- **Competition and AI (#3):** R&D rose 32%, mainly because of AI spending, so Apple's position in AI now matters directly to its returns.
-- **Legal and regulatory scrutiny (#21, p. 16):** these risks can force changes to how Apple runs its App Store and Services. Services had a 76.2% gross margin, so changes there would hit profits hard [Item 7, Gross Margin, p. 27].
+1. **Dependence on global and regional economic conditions.** Most of Apple's sales come from outside the U.S., and most of its supplier facilities are abroad. Recession, inflation, higher interest rates, tighter credit or currency swings can reduce consumer demand. They can also strain Apple's suppliers, carriers and other partners, and raise its credit risk [10-K FY2026, Item 1A, Macroeconomic and Industry Risks, p. 6].
+2. **Political events, trade disputes, geopolitical tension, natural disasters and other interruptions.** A large majority of manufacturing is done by outsourcing partners mainly in China mainland, India, Japan, South Korea, Taiwan and Vietnam. The filing names the tariffs announced from the second quarter of 2025 and retaliation by other countries as an uncertain ongoing risk. It also notes that if tariffs are later revoked, Apple may not be able to collect refunds. Single-source critical parts make disruptions worse [10-K FY2026, Item 1A, Macroeconomic and Industry Risks, pp. 6–7].
+3. **Highly competitive markets with rapid technological change.** The risks named are aggressive price competition, pressure on margins, short product life cycles, imitation and patent infringement by competitors, and a minority share of the smartphone, PC, tablet and wearables markets. The filing says Apple "must make significant investments in R&D" that may not pay off. It also warns that falling behind competitors in artificial intelligence could cost market share [10-K FY2026, Item 1A, Macroeconomic and Industry Risks, pp. 7–8].
 
-**R&D spending**
+**My own judgment of the most material risks** (not a ranking from the filing):
+- **Trade, tariffs and geopolitics (#2):** manufacturing is heavily concentrated in Asia, and tariffs can arrive with little notice.
+- **Competition, including in AI (#3):** Apple is spending more on AI, but the filing itself says those investments may not achieve expected returns.
+- **Legal and regulatory scrutiny (#18 and #21 in filing order):** court rulings and regulators can force Apple to change products and limit how it earns money from its intellectual property. This links to the competition risk above.
+
+**R&D as a share of revenue**
+
 | | FY2026 | FY2025 |
 |---|---|---|
 | R&D expense | $45,765M | $34,550M |
 | Total net sales | $478,834M | $416,161M |
-| R&D as % of net sales (my calculation, 2 decimals) | 9.56% | 8.30% |
-| R&D as % of net sales (as stated in the filing, rounded) | 10% | 8% |
+| R&D as % of net sales | **9.56%** | 8.30% |
 
-[10-K FY2026, Item 8, Consolidated Statements of Operations, p. 32; Item 7, Operating Expenses, p. 27]
+Sources: income statement [10-K FY2026, Item 8, Consolidated Statements of Operations, p. 32]. Percentages are my calculation, rounded to two decimals.
 
-R&D grew 32% year over year, about twice as fast as net sales (+15%). Management says the increase was "primarily due to higher infrastructure-related costs, including investments in artificial intelligence, and headcount-related expenses" [10-K FY2026, Item 7, Operating Expenses, p. 27].
+- The filing rounds these to **10%** for 2026 and 8% for 2025 [10-K FY2026, Item 7, Operating Expenses, p. 27].
+- R&D rose 32% from 2025, against 15% growth in net sales. The filing attributes the increase mainly to higher infrastructure costs, including AI investments, and to headcount-related expenses [10-K FY2026, Item 7, Operating Expenses, p. 27].
 
 **Sources**
-- Apple 10-K FY2026, Item 1A, Risk Factors, pp. 6–8 (and list of all 28 risk factors, pp. 6–19)
+- Apple 10-K FY2026, Item 1A, Risk Factors, pp. 6–8 (and list of risk factors, pp. 6–19)
 - Apple 10-K FY2026, Item 8, Consolidated Statements of Operations, p. 32
-- Apple 10-K FY2026, Item 7, MD&A: Operating Expenses and Gross Margin, p. 27
+- Apple 10-K FY2026, Item 7, Operating Expenses, p. 27
 
-[Cost $0.10 | input 9,807 + cached 31,778 tokens | output 2,120 tokens]
-[Trace: logs/traces/20261126-165226_d2cc4d59.jsonl]
+[Cost $0.10 | input 9,904 + cached 31,944 tokens | output 2,180 tokens]
+[Trace: logs/traces/20261126-210844_6abc5e58.jsonl]
