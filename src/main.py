@@ -8,6 +8,7 @@ Needs Qdrant running (docker compose up -d), the filing indexed
 Each question is answered on its own: no memory of earlier questions yet.
 """
 
+import argparse
 import json
 import logging
 import os
@@ -40,6 +41,8 @@ class SetupError(Exception):
 
 
 def main(argv: list[str]) -> None:
+    # Parsed before anything connects, so --help never reaches the model.
+    question_words = _parse_arguments(argv).question
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     load_dotenv(PROJECT_ROOT / ".env")
     trace_log = TraceLog(TRACE_DIRECTORY)
@@ -48,8 +51,8 @@ def main(argv: list[str]) -> None:
     except SetupError as error:
         sys.exit(f"Setup problem: {error}")
 
-    if argv:
-        ask(agent, " ".join(argv), trace_log)
+    if question_words:
+        ask(agent, " ".join(question_words), trace_log)
         return
     print('Ask about Apple\'s latest 10-K. Type "exit" to quit.')
     while True:
@@ -62,6 +65,14 @@ def main(argv: list[str]) -> None:
             return
         if question:
             ask(agent, question, trace_log)
+
+
+def _parse_arguments(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Ask about Apple's latest 10-K. With no question, starts an interactive session."
+    )
+    parser.add_argument("question", nargs="*", help='One question to answer and quit, e.g. "What was R&D in 2026?"')
+    return parser.parse_args(argv)
 
 
 def ask(agent: Agent, question: str, trace_log: TraceLog) -> None:

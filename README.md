@@ -35,6 +35,7 @@ serves it, from
 ```
 python src/main.py                    # ask questions; "exit" to quit
 python src/main.py "your question"    # answer one question
+python src/main.py --help             # usage (no API call)
 ```
 
 Each step is printed as it happens (`[Agent] plan…`, `[Tool: search_10k - …]`),

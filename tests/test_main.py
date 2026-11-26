@@ -1,7 +1,10 @@
 from datetime import date
 
+import pytest
+
 from agent_events import AnswerGiven, ModelCalled, QuestionAsked, ToolCalled
 from llm_clients.llm_client import TokenUsage
+import main as cli
 from main import describe_event, load_system_prompt
 
 USAGE = TokenUsage(input_tokens=12_000, output_tokens=800, cache_read_input_tokens=30_000, cache_creation_input_tokens=0)
@@ -46,3 +49,26 @@ def test_system_prompt_is_read_from_its_file_with_todays_date():
 
     assert "Today is 2026-11-26." in prompt
     assert "{today}" not in prompt
+
+
+def test_help_prints_usage_without_asking_the_model(monkeypatch, capsys):
+    def no_agent(*arguments, **keywords):
+        raise AssertionError("--help must not build the agent (it would connect and spend money)")
+
+    monkeypatch.setattr(cli, "build_agent", no_agent)
+
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(["--help"])
+
+    assert exit_info.value.code == 0
+    assert "usage:" in capsys.readouterr().out
+
+
+def test_words_after_the_command_are_one_question(monkeypatch):
+    asked: list[str] = []
+    monkeypatch.setattr(cli, "build_agent", lambda settings, listeners: object())
+    monkeypatch.setattr(cli, "ask", lambda agent, question, trace_log: asked.append(question))
+
+    cli.main(["What", "is", "R&D?"])
+
+    assert asked == ["What is R&D?"]
