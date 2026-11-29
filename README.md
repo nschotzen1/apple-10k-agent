@@ -156,6 +156,27 @@ terms, indexing is extract (`parsing/`), transform (`document_context/`,
 `chunking/`) and load (`vector_db/`). Tests sit flat in `tests/`, one file
 per module, named after it.
 
+## Design questions
+
+The assignment's Key Considerations for the document tool, and how this
+project answers each.
+
+| Question | What we do | Where |
+|---|---|---|
+| Tables vs. text | Each table is its own chunk, read by column position into a markdown table with its column headers; its caption ("(In millions)") moves in with it. A split table repeats its header row in every part | `ingestion/parsing/tables.py`, `ingestion/chunking/chunker.py` |
+| Section context | Every chunk starts with its location ("Item 7 > Gross Margin, p. 27") and stores Item, subsection, risk category and pages as fields. The label is part of the embedded text, so a split part still says where it belongs | `ingestion/document_context/`, `chunker.py` |
+| Chunk size and strategy | One chunk per natural unit: a risk factor, an MD&A topic, a Note. Split only above the embedding model's 512-token limit, at paragraphs, then sentences, then words | `chunker.py` |
+| Chunks that reference each other | Each chunk records its `position` in the filing and "part 2 of 3" for a split unit; `read_10k_subsection` reassembles a whole unit in order | `ingestion/chunking/filing_chunk.py`, `tools/document_qa.py` |
+| Cross-references ("See Note 5", "Risk Factors") | Found by pattern at indexing and resolved to a real Item and subsection of this filing; a passage ends with "Refers to: Item 8, Note 8 – Income Taxes", which the agent reads when its answer depends on it. References to last year's report are left out | `ingestion/document_context/cross_references.py` |
+| Entity relationships (revenue by region, products by segment) | Tables keep each row label with its column headers and values, so "Greater China, 2026, $X" stays together. Checked: six region, product and segment questions each retrieve the table holding that row (`tests/test_ingest.py`). Limit: no separate store of entities and their links | `tables.py` |
+| Narrative ↔ table data | The MD&A paragraph and the table it explains share an Item and subsection; search usually returns the paragraph first and its table next, and reading the subsection returns both in order. The prompt takes figures from the Item 8 statements and reasons from Item 7. Limit: no link from a sentence to a specific table cell | `prompts/system_prompt.txt`, `document_qa.py` |
+| Metadata for multi-hop reasoning | Company (CIK), fiscal year, form type, Item, subsection, risk category, is-table, part / parts total, position, first and last page, cross-references. The agent hops with them: search within one Item, list an Item's subsections, read one, follow "Refers to" | `filing_chunk.py`, `vector_db/qdrant_db_client.py` |
+
+Considered and not built: labelling tables from the filing's XBRL tags
+and explicit narrative-to-table links. Retrieval already finds the right
+tables (above), so they would change the write-up, not the answers; see
+DECISIONS.md.
+
 ## Dependencies
 
 | Package | Why |
