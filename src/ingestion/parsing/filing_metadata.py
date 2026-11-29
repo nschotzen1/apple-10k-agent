@@ -10,8 +10,8 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from ingestion.decoding import decode_filing
-from ingestion.filing_parser import load_document
+from ingestion.parsing.decoding import decode_filing
+from ingestion.parsing.filing_parser import load_document
 
 WHITESPACE_RUN = re.compile(r"\s+")
 SPACE_BEFORE_COMMA = re.compile(r"\s+,")

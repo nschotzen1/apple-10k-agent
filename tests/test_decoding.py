@@ -1,7 +1,7 @@
 import codecs
 from pathlib import Path
 
-from ingestion.decoding import decode_filing
+from ingestion.parsing.decoding import decode_filing
 
 FILING_PATH = Path(__file__).parent.parent / "data" / "apple_10k_2026.htm"
 UNICODE_REPLACEMENT_CHARACTER = "�"

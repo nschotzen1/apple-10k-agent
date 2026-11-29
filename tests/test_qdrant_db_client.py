@@ -4,9 +4,9 @@ from datetime import date
 import pytest
 from qdrant_client import QdrantClient
 
-from ingestion.cross_references import CrossReference
-from ingestion.filing_chunk import Chunk
-from ingestion.filing_metadata import FilingMetadata
+from ingestion.document_context.cross_references import CrossReference
+from ingestion.chunking.filing_chunk import Chunk
+from ingestion.parsing.filing_metadata import FilingMetadata
 from vector_db.embeddings import EmbeddingModel
 from vector_db.qdrant_db_client import QdrantDbClient
 from vector_db.vector_store import ChunkFilter

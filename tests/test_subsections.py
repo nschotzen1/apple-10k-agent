@@ -2,11 +2,11 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.filing_block import Block, BlockKind
-from ingestion.filing_parser import parse_filing
-from ingestion.heading_classifier import HeadingRole, classify_risk_headings
-from ingestion.sections import label_sections
-from ingestion.subsections import label_subsections
+from ingestion.parsing.filing_block import Block, BlockKind
+from ingestion.parsing.filing_parser import parse_filing
+from ingestion.document_context.heading_classifier import HeadingRole, classify_risk_headings
+from ingestion.document_context.sections import label_sections
+from ingestion.document_context.subsections import label_subsections
 
 FILING_PATH = Path(__file__).parent.parent / "data" / "apple_10k_2026.htm"
 FIRST_RISK_HEADING = (

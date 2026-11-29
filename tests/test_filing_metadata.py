@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.filing_metadata import FilingMetadata, read_filing_metadata
+from ingestion.parsing.filing_metadata import FilingMetadata, read_filing_metadata
 
 FILING_PATH = Path(__file__).parent.parent / "data" / "apple_10k_2026.htm"
 

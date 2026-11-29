@@ -1,5 +1,5 @@
-from ingestion.filing_parser import load_document
-from ingestion.tables import HeaderSource, read_table
+from ingestion.parsing.filing_parser import load_document
+from ingestion.parsing.tables import HeaderSource, read_table
 
 # Shaped like the filing's MD&A tables: a spacer row, a header row whose
 # cells span three columns, then rows where "$" and "%" sit in cells of

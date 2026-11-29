@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from config import load_settings
-from trace_summary import describe_setup, question_timeline, read_trace, summarize_question, summarize_traces
+from monitoring.trace_summary import describe_setup, question_timeline, read_trace, summarize_question, summarize_traces
 
 START = datetime(2026, 11, 26, 21, 0, 0, tzinfo=timezone.utc)
 USAGE = {"input_tokens": 100, "output_tokens": 20, "cache_read_input_tokens": 1000, "cache_creation_input_tokens": 50}

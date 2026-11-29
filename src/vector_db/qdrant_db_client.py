@@ -12,10 +12,10 @@ from datetime import date
 
 from qdrant_client import QdrantClient, models
 
-from ingestion.cross_references import CrossReference
-from ingestion.filing_chunk import Chunk
-from ingestion.filing_metadata import FilingMetadata
-from ingestion.sections import item_number
+from ingestion.document_context.cross_references import CrossReference
+from ingestion.chunking.filing_chunk import Chunk
+from ingestion.parsing.filing_metadata import FilingMetadata
+from ingestion.document_context.sections import item_number
 from vector_db.embeddings import EmbeddingModel
 from vector_db.vector_store import ChunkFilter, StoredChunk
 

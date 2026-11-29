@@ -8,8 +8,8 @@ one new class with these methods.
 from dataclasses import dataclass
 from typing import Protocol
 
-from ingestion.filing_chunk import Chunk
-from ingestion.filing_metadata import FilingMetadata
+from ingestion.chunking.filing_chunk import Chunk
+from ingestion.parsing.filing_metadata import FilingMetadata
 
 
 @dataclass(frozen=True)

@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.filing_block import Block, BlockKind
-from ingestion.filing_parser import parse_filing
+from ingestion.parsing.filing_block import Block, BlockKind
+from ingestion.parsing.filing_parser import parse_filing
 
 FILING_PATH = Path(__file__).parent.parent / "data" / "apple_10k_2026.htm"
 PAGE_BREAK_AFTER = '<hr style="page-break-after:always">'

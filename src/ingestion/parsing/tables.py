@@ -16,7 +16,7 @@ from enum import Enum
 
 from bs4 import Tag
 
-from ingestion.html_text import all_visible_text_is, clean_text, is_bold
+from ingestion.parsing.html_text import all_visible_text_is, clean_text, is_bold
 
 # Pieces the filing puts in a cell of their own that belong to the value
 # beside them: "$" + "45,765" -> "$45,765", "32" + "%" -> "32%".

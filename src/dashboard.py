@@ -20,10 +20,10 @@ from urllib.parse import parse_qs, urlparse
 from dotenv import load_dotenv
 
 from config import Settings, load_settings
-from trace_summary import describe_setup, question_timeline, read_trace, summarize_question, summarize_traces
+from monitoring.trace_summary import describe_setup, question_timeline, read_trace, summarize_question, summarize_traces
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-PAGE_PATH = Path(__file__).resolve().parent / "dashboard.html"
+PAGE_PATH = Path(__file__).resolve().parent / "monitoring" / "dashboard.html"
 DEFAULT_TRACES = PROJECT_ROOT / "logs" / "traces"
 # Above 8000, where development servers usually sit, to avoid clashes.
 DEFAULT_PORT = 8765

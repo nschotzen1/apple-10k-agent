@@ -14,7 +14,7 @@ import pytest
 from agent import Answer
 from config import load_settings
 from main import TRACE_DIRECTORY, build_agent
-from trace_log import TraceLog
+from monitoring.trace_log import TraceLog
 
 pytestmark = pytest.mark.live
 

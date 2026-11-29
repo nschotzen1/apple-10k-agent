@@ -7,11 +7,11 @@ from collections.abc import Iterator
 
 from bs4 import BeautifulSoup, Tag, XMLParsedAsHTMLWarning
 
-from ingestion.decoding import decode_filing
-from ingestion.filing_block import Block, BlockKind, ParsedFiling
-from ingestion.html_text import all_visible_text_is, clean_text, is_bold, is_italic
-from ingestion.pages import page_label_problems, split_into_pages
-from ingestion.tables import HeaderSource, TableHeader, read_table
+from ingestion.parsing.decoding import decode_filing
+from ingestion.parsing.filing_block import Block, BlockKind, ParsedFiling
+from ingestion.parsing.html_text import all_visible_text_is, clean_text, is_bold, is_italic
+from ingestion.parsing.pages import page_label_problems, split_into_pages
+from ingestion.parsing.tables import HeaderSource, TableHeader, read_table
 
 logger = logging.getLogger(__name__)
 

@@ -7,7 +7,7 @@ contents: it is one TABLE block, so its "Item 1A." rows never match.
 import re
 from dataclasses import replace
 
-from ingestion.filing_block import Block, BlockKind
+from ingestion.parsing.filing_block import Block, BlockKind
 
 # The cover page, table of contents and introduction come before "Item 1".
 # They get a name rather than None because the cover holds citable facts

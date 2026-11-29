@@ -108,7 +108,7 @@ Answering (each question):  main.py -> Agent.answer()
 - **Tools:** `search_10k`, `list_10k_subsections`, `read_10k_subsection`
   (the document QA tool, `src/tools/document_qa.py`), `tavily_search`,
   `calculator`.
-- **Tables (bonus 1):** `src/ingestion/tables.py` expands `colspan` and
+- **Tables (bonus 1):** `src/ingestion/parsing/tables.py` expands `colspan` and
   `rowspan` so each value sits under its header, and writes markdown so
   blank cells keep their place. Its header rules are heuristics, so
   `tests/test_tables_xbrl.py` checks them against the filing's own XBRL
@@ -116,7 +116,7 @@ Answering (each question):  main.py -> Agent.answer()
   names the year of the period XBRL gives it. It checks years only, not
   row labels or non-year columns, and skips tables whose headers name no
   year.
-- **Cross-references (bonus 4):** `src/ingestion/cross_references.py`
+- **Cross-references (bonus 4):** `src/ingestion/document_context/cross_references.py`
   resolves "Note 8" or "Part I, Item 1A" to a real Item and subsection at
   indexing; passages end with "Refers to: Item 8, Note 8 – Income Taxes",
   which the agent reads when its answer depends on it.
@@ -132,19 +132,29 @@ Answering (each question):  main.py -> Agent.answer()
 - **Monitoring:** every model and tool call is an event; the CLI prints
   them and `logs/traces/<time>_<id>.jsonl` keeps them all (tokens, cost,
   duration, inputs, full tool results, errors, Anthropic request ids).
-  `src/trace_summary.py` turns traces into totals and breakdowns;
-  `src/dashboard.py` serves them with `src/dashboard.html` (standard
-  library only, bound to 127.0.0.1).
+  `src/monitoring/trace_summary.py` turns traces into totals and
+  breakdowns; `src/dashboard.py` serves them with
+  `src/monitoring/dashboard.html` (standard library only, bound to
+  127.0.0.1).
 
 | Folder | What it holds |
 |---|---|
-| `src/ingestion/` | Turning the filing into labelled chunks |
-| `src/vector_db/` | Embedding model and the Qdrant store |
+| `src/main.py`, `src/ingest.py`, `src/dashboard.py` | Entry points: the CLI, indexing, the monitoring page |
+| `src/ingestion/parsing/` | HTML to blocks: text, headings, tables (as markdown), page numbers |
+| `src/ingestion/document_context/` | Where each block sits and what it points to: Items, risk headings, subsections, cross-references |
+| `src/ingestion/chunking/` | Blocks to chunks that fit the embedding model |
+| `src/vector_db/` | Embedding model and the Qdrant store (written at indexing, searched by the tools) |
+| `src/agent.py`, `src/agent_events.py`, `src/cost.py` | The tool loop, the events it reports, and what each call costs |
+| `src/tools/` | The agent's tools (`document_qa.py` is the retrieval side) and their registry |
 | `src/llm_clients/` | The Claude client behind the agent's model interface |
-| `src/tools/` | The agent's tools and their registry |
-| `src/agent.py`, `src/main.py` | The tool loop and the CLI |
-| `src/trace_summary.py`, `src/dashboard.py`, `src/dashboard.html` | The monitoring page |
-| `examples/` | Saved runs of the two required queries |
+| `src/monitoring/` | Trace files, their summaries, and the monitoring page's HTML |
+| `examples/` | Saved runs of the two required queries, with their traces |
+
+The paths the assignment names (`src/agent.py`, `src/tools/document_qa.py`,
+`src/tools/tavily_search.py`, `src/main.py`) are kept as given. In ETL
+terms, indexing is extract (`parsing/`), transform (`document_context/`,
+`chunking/`) and load (`vector_db/`). Tests sit flat in `tests/`, one file
+per module, named after it.
 
 ## Dependencies
 

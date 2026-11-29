@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.filing_block import Block, BlockKind
-from ingestion.filing_parser import parse_filing
-from ingestion.heading_classifier import HeadingRole, classify_risk_headings
-from ingestion.sections import label_sections
+from ingestion.parsing.filing_block import Block, BlockKind
+from ingestion.parsing.filing_parser import parse_filing
+from ingestion.document_context.heading_classifier import HeadingRole, classify_risk_headings
+from ingestion.document_context.sections import label_sections
 
 FILING_PATH = Path(__file__).parent.parent / "data" / "apple_10k_2026.htm"
 RISK_FACTORS = "Item 1A. Risk Factors"

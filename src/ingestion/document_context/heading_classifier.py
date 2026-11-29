@@ -10,7 +10,7 @@ import logging
 import re
 from enum import Enum
 
-from ingestion.filing_block import Block, BlockKind
+from ingestion.parsing.filing_block import Block, BlockKind
 
 logger = logging.getLogger(__name__)
 

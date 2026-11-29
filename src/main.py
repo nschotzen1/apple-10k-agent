@@ -25,7 +25,7 @@ from llm_clients.anthropic_client import AnthropicClient, anthropic_sdk_client
 from llm_clients.llm_client import LLMUnavailableError
 from tools.registry import build_tools
 from tools.tavily_search import tavily_client_from_environment
-from trace_log import TraceLog
+from monitoring.trace_log import TraceLog
 from vector_db.connection import VectorStoreSetupError, connect_vector_store
 from vector_db.qdrant_db_client import QdrantDbClient
 from vector_db.vector_store import ChunkFilter

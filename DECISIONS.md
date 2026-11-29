@@ -481,14 +481,19 @@ Each line: the decision, then why.
   (`[Tool: Document QA - Searching Risk Factors section for "..."]`): the
   example is written for a person; exact arguments stay in the trace and
   on the monitoring page.
-- **Folders by pipeline stage:** `indexing/` (`parsing/`,
-  `document_context/`, `chunking/`, `storage/`), `qa_agent/` (agent loop,
-  LLM client, tools), `monitoring/`; entry points stay in `src/`.
-  `document_context/` because it works out where text sits in the filing
-  and what it points to; `qa_agent/` matches the assignment's "Document
-  QA". ETL named only as a README mapping: it fits indexing, not the agent.
-- **Close the two "partly" Key Considerations with explicit links:** table
-  chunks labelled with what they break down by, from the filing's XBRL
-  dimensions; narrative and table chunks in one subsection point to each
-  other. An XBRL fact tool was judged too large for the exercise.
-- **Codex reviews this plan before it is built.**
+- **Folders by stage, revised after Codex's review:** `ingestion/` is
+  split into `parsing/`, `document_context/` (where text sits in the
+  filing and what it points to) and `chunking/`; trace and dashboard code
+  moves to `monitoring/`. The paths the assignment names (`src/agent.py`,
+  `src/tools/`, `src/main.py`) stay, as decided earlier, so `qa_agent/`
+  was dropped; `vector_db/` stays because indexing writes it and the tools
+  read it. Tests stay flat, one file per module. ETL is a README mapping.
+- **No XBRL table labels or narrative-table links.** Measured first, at no
+  cost: six region, product and segment questions all retrieve the right
+  table in the top six, usually second after the MD&A text explaining it,
+  because tables keep row labels and column headers together. The links
+  would change the write-up, not the answers. The measurement becomes a
+  test, and the README answers those two questions with it.
+- **Codex was wrong on one point:** it said the query 1 example cites risk
+  #21 without reading it; the trace shows the read (9th tool call) and its
+  text supports every claim.

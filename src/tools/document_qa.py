@@ -11,7 +11,7 @@ the model can cite each claim exactly.
 
 import re
 
-from ingestion.cross_references import CrossReference
+from ingestion.document_context.cross_references import CrossReference
 from tools.tool import ToolResult, load_tool_description
 from vector_db.vector_store import ChunkFilter, StoredChunk, VectorStore
 

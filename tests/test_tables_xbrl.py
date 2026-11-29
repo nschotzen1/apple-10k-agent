@@ -13,10 +13,10 @@ from pathlib import Path
 import pytest
 from bs4 import Tag
 
-from ingestion.decoding import decode_filing
-from ingestion.filing_parser import load_document, prepare_document
-from ingestion.html_text import clean_text
-from ingestion.tables import HeaderSource, read_table
+from ingestion.parsing.decoding import decode_filing
+from ingestion.parsing.filing_parser import load_document, prepare_document
+from ingestion.parsing.html_text import clean_text
+from ingestion.parsing.tables import HeaderSource, read_table
 
 FILING_PATH = Path(__file__).parent.parent / "data" / "apple_10k_2026.htm"
 YEAR = re.compile(r"\b(19|20)\d\d\b")

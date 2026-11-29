@@ -3,7 +3,7 @@ import shutil
 
 from agent_events import AnswerGiven, ModelCalled, QuestionAsked, ToolCalled
 from llm_clients.llm_client import TokenUsage
-from trace_log import TraceLog
+from monitoring.trace_log import TraceLog
 
 USAGE = TokenUsage(input_tokens=10, output_tokens=5, cache_read_input_tokens=0, cache_creation_input_tokens=0)
 

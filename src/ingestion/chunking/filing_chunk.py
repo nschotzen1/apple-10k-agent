@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from ingestion.cross_references import CrossReference
+from ingestion.document_context.cross_references import CrossReference
 
 
 @dataclass(frozen=True)

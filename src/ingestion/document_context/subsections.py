@@ -12,9 +12,9 @@ import re
 from dataclasses import replace
 from enum import Enum
 
-from ingestion.filing_block import Block, BlockKind
-from ingestion.heading_classifier import HeadingRole
-from ingestion.sections import item_number
+from ingestion.parsing.filing_block import Block, BlockKind
+from ingestion.document_context.heading_classifier import HeadingRole
+from ingestion.document_context.sections import item_number
 
 # Item 8's top-level units: the five financial statements ("CONSOLIDATED
 # BALANCE SHEETS"), the Notes ("Note 8 – Income Taxes"), and the auditor's

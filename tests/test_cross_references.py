@@ -1,4 +1,4 @@
-from ingestion.cross_references import CrossReference, find_cross_references
+from ingestion.document_context.cross_references import CrossReference, find_cross_references
 
 # Item number -> its subsection titles, as the filing's chunks give them.
 SUBSECTIONS_BY_ITEM = {
