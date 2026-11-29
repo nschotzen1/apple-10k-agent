@@ -5,7 +5,7 @@ from qdrant_client import QdrantClient
 
 from ingestion.document_context.cross_references import CrossReference
 from ingest import IngestionSummary, ingest_filing, main
-from tools.document_qa import ListSubsections
+from tools.document_qa import ListSubsections, Search10k
 from vector_db.embeddings import EmbeddingModel
 from vector_db.qdrant_db_client import QdrantDbClient
 from vector_db.vector_store import ChunkFilter
@@ -88,3 +88,27 @@ def test_real_passages_point_where_the_filing_says(ingested):
     assert CrossReference("1A", None) in references_of("Gross Margin")
     # "(refer to Note 8, “Income Taxes” ...)"
     assert CrossReference("8", "Note 8 – Income Taxes") in references_of("Provision for Income Taxes")
+
+
+# Entity relationships ("revenue by region, products by segment") live in
+# tables. Kept together as markdown rows under their column headers, the
+# right table is found for each question below; these guard that claim
+# from the README's design questions.
+@pytest.mark.parametrize(
+    ("question", "row_label"),
+    [
+        ("net sales by region Greater China", "Greater China"),
+        ("iPhone net sales by product", "iPhone"),
+        ("Services net sales by category", "Services"),
+        ("operating income by reportable segment", "Americas"),
+        ("Japan net sales change from last year", "Japan"),
+        ("Mac and iPad net sales 2026", "iPad"),
+    ],
+)
+def test_breakdown_questions_find_the_table_holding_that_row(ingested, question, row_label):
+    _, store = ingested
+
+    passages = Search10k(store).run({"query": question}).content.split("\n[")
+
+    tables_with_row = [p for p in passages if "|---|" in p and f"| {row_label}" in p]
+    assert tables_with_row, f"no table with a {row_label!r} row among the results for {question!r}"
