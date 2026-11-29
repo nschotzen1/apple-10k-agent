@@ -497,3 +497,11 @@ Each line: the decision, then why.
 - **Codex was wrong on one point:** it said the query 1 example cites risk
   #21 without reading it; the trace shows the read (9th tool call) and its
   text supports every claim.
+
+- **One launcher, `src/run_all.py`:** Qdrant up -> index if empty -> monitoring
+  page -> question prompt, in one process. Starting Docker needs
+  `--start-docker`: starting containers on someone's machine should be
+  asked for; without it the script says the command to run. Indexing is
+  skipped when the index has chunks (`--reindex` forces it) to save 25 s
+  per start. It calls `ingest_filing` directly, not `ingest.main`, whose
+  INFO logging would flood the question prompt.

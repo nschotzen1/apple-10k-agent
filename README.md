@@ -18,8 +18,9 @@ Requires Python 3.11+ and Docker.
 3. `pip install -r requirements.txt`
 4. Copy `.env.example` to `.env` and add `ANTHROPIC_API_KEY` and
    `TAVILY_API_KEY`.
-5. Start the vector database: `docker compose up -d`
-6. Index the filing (once, ~25 s): `python src/ingest.py data/apple_10k_2026.htm`
+5. Start everything: `python src/run_all.py --start-docker` (below).
+   Or step by step: `docker compose up -d`, then
+   `python src/ingest.py data/apple_10k_2026.htm` (once, ~25 s).
 
 The first run downloads the embedding model (about 70 MB, needs internet
 once) into fastembed's cache; after that, indexing and the tests run
@@ -31,6 +32,19 @@ serves it, from
 (accession 0000320193-26-000026).
 
 ## Run
+
+### Everything with one command
+
+```
+python src/run_all.py --start-docker
+```
+
+It starts Qdrant with `docker compose up -d` if it is not running
+(without `--start-docker` it only tells you to), indexes the filing if the
+index is empty (`--reindex` to rebuild), opens the monitoring page in your
+browser, then gives you the question prompt. `exit` stops it all.
+
+### Or each piece on its own
 
 ```
 python src/main.py                    # ask questions; "exit" to quit
@@ -139,6 +153,7 @@ Answering (each question):  main.py -> Agent.answer()
 
 | Folder | What it holds |
 |---|---|
+| `src/run_all.py` | Entry point that runs the others in order: Qdrant, index, monitoring page, CLI |
 | `src/main.py`, `src/ingest.py`, `src/dashboard.py` | Entry points: the CLI, indexing, the monitoring page |
 | `src/ingestion/parsing/` | HTML to blocks: text, headings, tables (as markdown), page numbers |
 | `src/ingestion/document_context/` | Where each block sits and what it points to: Items, risk headings, subsections, cross-references |
