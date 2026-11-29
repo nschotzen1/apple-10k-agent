@@ -38,7 +38,7 @@ python src/main.py "your question"    # answer one question
 python src/main.py --help             # usage (no API call)
 ```
 
-Each step is printed as it happens (`[Agent] plan…`, `[Tool: search_10k - …]`),
+Each step is printed as it happens (`[Agent] plan…`, `[Tool: Document QA - Searching Risk Factors section for "…"]`),
 then the answer, its cost, and the path of the full trace in `logs/traces/`.
 
 ### The two required queries

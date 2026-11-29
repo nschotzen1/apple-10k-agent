@@ -22,16 +22,52 @@ def test_final_model_reply_is_not_repeated_because_the_answer_is_printed():
     assert describe_event(event) is None
 
 
-def test_tool_call_shows_name_and_input_like_the_assignment_example():
-    event = ToolCalled("search_10k", {"query": "R&D expense", "item": "8"}, 0.4, False, "...")
+def tool_line(name: str, tool_input: dict, is_error: bool = False, result: str = "...") -> str | None:
+    return describe_event(ToolCalled(name, tool_input, 0.4, is_error, result))
 
-    assert describe_event(event) == '[Tool: search_10k - query="R&D expense", item="8"]'
+
+# Tool lines read like the assignment's "[Tool: Document QA - Searching Risk
+# Factors section]"; exact arguments stay in the trace.
+
+
+def test_search_in_one_item_names_its_section():
+    line = tool_line("search_10k", {"query": "supply chain", "item": "1A"})
+
+    assert line == '[Tool: Document QA - Searching Risk Factors section for "supply chain"]'
+
+
+def test_search_without_an_item_searches_the_whole_10k():
+    assert tool_line("search_10k", {"query": "R&D"}) == '[Tool: Document QA - Searching the 10-K for "R&D"]'
+
+
+def test_listing_subsections_names_the_section():
+    assert tool_line("list_10k_subsections", {"item": "item 7"}) == "[Tool: Document QA - Listing the topics in MD&A]"
+
+
+def test_reading_a_subsection_names_section_and_title():
+    line = tool_line("read_10k_subsection", {"item": "8", "subsection": "CONSOLIDATED STATEMENTS OF OPERATIONS"})
+
+    assert line == "[Tool: Document QA - Reading Financial Statements > CONSOLIDATED STATEMENTS OF OPERATIONS]"
+
+
+def test_item_without_a_known_name_is_shown_by_number():
+    assert tool_line("list_10k_subsections", {"item": "99"}) == "[Tool: Document QA - Listing the topics in Item 99]"
+
+
+def test_web_search_and_calculator_lines():
+    assert tool_line("tavily_search", {"query": "MSFT gross margin"}) == '[Tool: Web Search - "MSFT gross margin"]'
+    assert tool_line("calculator", {"expression": "45765 / 478834 * 100"}) == "[Tool: Calculator - 45765 / 478834 * 100]"
+
+
+def test_unknown_tool_or_unexpected_input_falls_back_to_name_and_arguments():
+    assert tool_line("new_tool", {"x": 1}) == "[Tool: new_tool - x=1]"
+    assert tool_line("search_10k", {"text": "R&D"}) == '[Tool: search_10k - text="R&D"]'
 
 
 def test_failed_tool_call_says_why():
-    event = ToolCalled("tavily_search", {"query": "MSFT"}, 0.4, True, "Web search failed (TimeoutError: 60).")
+    line = tool_line("tavily_search", {"query": "MSFT"}, is_error=True, result="Web search failed (TimeoutError: 60).")
 
-    assert describe_event(event) == '[Tool: tavily_search - query="MSFT"] failed: Web search failed (TimeoutError: 60).'
+    assert line == '[Tool: Web Search - "MSFT"] failed: Web search failed (TimeoutError: 60).'
 
 
 def test_answer_event_shows_the_answer_then_cost_and_tokens():

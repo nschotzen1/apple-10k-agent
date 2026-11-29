@@ -474,3 +474,21 @@ Each line: the decision, then why.
   Streamlit): every dependency kept is one the agent uses. It reads the
   existing traces and `config.toml`, so the agent does not change. It
   shows whether each API key is set, never its value.
+
+## Presentation round (2026-11-29)
+
+- **CLI tool lines worded like the assignment's example**
+  (`[Tool: Document QA - Searching Risk Factors section for "..."]`): the
+  example is written for a person; exact arguments stay in the trace and
+  on the monitoring page.
+- **Folders by pipeline stage:** `indexing/` (`parsing/`,
+  `document_context/`, `chunking/`, `storage/`), `qa_agent/` (agent loop,
+  LLM client, tools), `monitoring/`; entry points stay in `src/`.
+  `document_context/` because it works out where text sits in the filing
+  and what it points to; `qa_agent/` matches the assignment's "Document
+  QA". ETL named only as a README mapping: it fits indexing, not the agent.
+- **Close the two "partly" Key Considerations with explicit links:** table
+  chunks labelled with what they break down by, from the filing's XBRL
+  dimensions; narrative and table chunks in one subsection point to each
+  other. An XBRL fact tool was judged too large for the exercise.
+- **Codex reviews this plan before it is built.**

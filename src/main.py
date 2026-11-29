@@ -34,6 +34,20 @@ PROJECT_ROOT = Path(__file__).parent.parent
 SYSTEM_PROMPT_PATH = PROJECT_ROOT / "prompts" / "system_prompt.txt"
 TRACE_DIRECTORY = PROJECT_ROOT / "logs" / "traces"
 EXIT_WORDS = {"exit", "quit"}
+# Short names for the 10-K Items the agent reads most, for the step lines.
+# Item numbers and titles are fixed by the SEC's Form 10-K; any other Item
+# is shown by number.
+SECTION_NAMES = {
+    "1": "Business",
+    "1A": "Risk Factors",
+    "1C": "Cybersecurity",
+    "3": "Legal Proceedings",
+    "5": "Market for Common Equity",
+    "7": "MD&A",
+    "7A": "Market Risk",
+    "8": "Financial Statements",
+    "9A": "Controls and Procedures",
+}
 
 
 class SetupError(Exception):
@@ -131,8 +145,7 @@ def describe_event(event: AgentEvent) -> str | None:
     if isinstance(event, ModelCalled) and event.stop_reason == "tool_use" and event.text:
         return f"[Agent] {event.text.strip()}"
     if isinstance(event, ToolCalled):
-        arguments = ", ".join(f"{name}={json.dumps(value, ensure_ascii=False)}" for name, value in event.input.items())
-        line = f"[Tool: {event.name} - {arguments}]"
+        line = f"[Tool: {_tool_step(event.name, event.input)}]"
         return f"{line} failed: {event.result}" if event.is_error else line
     if isinstance(event, AnswerGiven):
         usage = event.total_usage
@@ -143,6 +156,30 @@ def describe_event(event: AgentEvent) -> str | None:
             f"{usage.cache_read_input_tokens:,} tokens | output {usage.output_tokens:,} tokens]"
         )
     return None
+
+
+def _tool_step(name: str, tool_input: dict) -> str:
+    """The step in words, e.g. 'Document QA - Searching Risk Factors section for "..."'."""
+    # .get: the model may send unexpected input; that falls back to the raw form.
+    query, item = tool_input.get("query"), tool_input.get("item")
+    if name == "search_10k" and query:
+        where = f"{_section_name(item)} section" if item else "the 10-K"
+        return f'Document QA - Searching {where} for "{query}"'
+    if name == "list_10k_subsections" and item:
+        return f"Document QA - Listing the topics in {_section_name(item)}"
+    if name == "read_10k_subsection" and item and tool_input.get("subsection"):
+        return f"Document QA - Reading {_section_name(item)} > {tool_input['subsection']}"
+    if name == "tavily_search" and query:
+        return f'Web Search - "{query}"'
+    if name == "calculator" and tool_input.get("expression"):
+        return f"Calculator - {tool_input['expression']}"
+    arguments = ", ".join(f"{key}={json.dumps(value, ensure_ascii=False)}" for key, value in tool_input.items())
+    return f"{name} - {arguments}"
+
+
+def _section_name(item: str) -> str:
+    number = item.strip().upper().removeprefix("ITEM").strip()
+    return SECTION_NAMES.get(number, f"Item {number}")
 
 
 if __name__ == "__main__":
