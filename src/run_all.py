@@ -72,7 +72,9 @@ def ensure_qdrant(qdrant_url: str, start_docker: bool) -> None:
     if not start_docker:
         sys.exit(f"Qdrant is not running at {qdrant_url}. Start it with: docker compose up -d "
                  "(or run again with --start-docker to let this script start it).")
-    print("Starting Qdrant (docker compose up -d)...")
+    # flush: Docker writes straight to the terminal; without it, this line
+    # could appear after Docker's own output.
+    print("Starting Qdrant (docker compose up -d)...", flush=True)
     _run_docker_compose()
     for _ in range(QDRANT_READY_CHECKS):
         if qdrant_is_up(qdrant_url):
