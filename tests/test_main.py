@@ -121,3 +121,7 @@ def test_answer_is_kept_when_no_trace_could_be_written(capsys, tmp_path):
     cli.ask(AnsweringAgent(), "What is R&D?", trace_log)
 
     assert "[Trace: not written" in capsys.readouterr().out
+
+
+def test_item_sent_as_a_number_still_names_its_section():
+    assert tool_line("list_10k_subsections", {"item": 8}) == "[Tool: Document QA - Listing the topics in Financial Statements]"

@@ -2,10 +2,12 @@
 
     python src/main.py                      # ask questions until "exit"
     python src/main.py "What is ...?"       # answer one question and quit
+    python src/main.py --help               # usage, without calling the model
 
 Needs Qdrant running (docker compose up -d), the filing indexed
 (python src/ingest.py data/apple_10k_2026.htm) and API keys in .env.
-Each question is answered on its own: no memory of earlier questions yet.
+Each question is answered on its own, by design: the assignment asks for
+single questions, not a chat with memory (see DECISIONS.md).
 """
 
 import argparse
@@ -177,8 +179,9 @@ def _tool_step(name: str, tool_input: dict) -> str:
     return f"{name} - {arguments}"
 
 
-def _section_name(item: str) -> str:
-    number = item.strip().upper().removeprefix("ITEM").strip()
+def _section_name(item: str | int) -> str:
+    # str(): the model sometimes sends an Item number as a number (8).
+    number = str(item).strip().upper().removeprefix("ITEM").strip()
     return SECTION_NAMES.get(number, f"Item {number}")
 
 
