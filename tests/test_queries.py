@@ -1,7 +1,7 @@
-"""The assignment's two required queries, run for real and checked against
-tests/ground_truth.md.
+"""The assignment's two required queries, plus one the filing can only half
+answer, run for real and checked against tests/ground_truth.md.
 
-They call the Claude and Tavily APIs (about $0.35 per run) and need Qdrant
+They call the Claude and Tavily APIs (about $0.45 per run) and need Qdrant
 running with the filing indexed, so they run only when asked:
 
     pytest -m live tests/test_queries.py
@@ -26,6 +26,14 @@ QUERY_2 = (
     "How does Apple's gross margin compare to Microsoft's current gross margin, "
     "and what reasons does Apple cite in their 10-K for any margin pressure?"
 )
+
+# Half of it is in the 10-K (iPhone revenue), half is not (units sold): the
+# assignment's "handle cases where information isn't available".
+QUERY_3 = "How many iPhones did Apple sell in fiscal 2026, and how much revenue did they bring in?"
+NOT_IN_THE_FILING = [
+    "doesn't say", "does not say", "doesn't disclose", "does not disclose", "doesn't report",
+    "does not report", "doesn't give", "does not give", "no unit", "not in the 10-k",
+]
 
 
 @pytest.fixture(scope="module")
@@ -79,3 +87,14 @@ def test_query_2_gross_margin_comparison_and_reasons(agent):
     # At least one reason Apple gives for margin pressure.
     assert any(reason in text for reason in ["memory", "tariff", "downward pressure", "component"])
     assert "tavily_search" in tool_names(answer)
+
+
+def test_query_3_says_what_the_filing_does_not_contain(agent):
+    answer = agent.answer(QUERY_3)
+    text = answer.text.lower()
+
+    # The part that is there: iPhone net sales $254,098M (p. 26).
+    assert "254,098" in answer.text
+    # The part that is not: says the 10-K gives no unit count, instead of inventing one.
+    # The wording varies between runs.
+    assert any(phrase in text for phrase in NOT_IN_THE_FILING)

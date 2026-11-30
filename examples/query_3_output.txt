@@ -1,0 +1,36 @@
+[Agent processing...]
+[Agent] To answer this, I will: 1) check the latest 10-K's income statement and segment/product notes for iPhone net sales; 2) check whether the filing reports iPhone unit sales at all; 3) use MD&A for the reasons behind any change.
+[Tool: Document QA - Searching Financial Statements section for "iPhone net sales by product category"]
+[Tool: Document QA - Searching MD&A section for "iPhone net sales change compared to prior year"]
+[Tool: Document QA - Searching the 10-K for "iPhone units sold unit sales"]
+[Tool: Calculator - (254098 - 209586) / 209586 * 100]
+[Tool: Calculator - 254098 / 478834 * 100]
+[Tool: Calculator - 254098 - 209586]
+[Tool: Web Search - "Apple iPhone shipments 2026 estimate IDC Counterpoint units"]
+
+**Revenue: iPhone net sales were $254,098 million (about $254.1 billion) in fiscal 2026, up from $209,586 million in fiscal 2025** [10-K FY2026, Item 8, Note 2 – Revenue, p. 39].
+
+**Units: The 10-K doesn't say how many iPhones Apple sold.** It reports iPhone results only in dollars. I couldn't find a unit count anywhere in it [10-K FY2026, Item 7, Products and Services Performance, p. 26; Item 8, Note 2 – Revenue, p. 39].
+
+**Revenue details (my calculations)**
+- **Growth:** iPhone sales rose $44,512 million, or 21.24%. The filing rounds this to 21% [10-K FY2026, Item 7, Products and Services Performance, p. 26].
+- **Share of total sales:** iPhone was 53.07% of Apple's $478,834 million total net sales.
+- **Why it grew:** Apple says the increase came from "higher net sales of Pro models" [10-K FY2026, Item 7, Products and Services Performance, p. 26]. iPhone sales were higher in every region, and Greater China's total sales rose 28% [10-K FY2026, Item 7, Segment Operating Performance, p. 25].
+- **New models:** The iPhone 17e launched in Q2 of the fiscal year. The iPhone Duo, iPhone 18 Pro and iPhone 18 Pro Max launched in Q4 [10-K FY2026, Item 7, Product, Service and Software Announcements, p. 24].
+
+**Outside estimates of units (not from the 10-K)**
+These are estimates from the research firm IDC of phones shipped to stores and carriers, not Apple's own sales figures. I found them quoted on secondary websites, not in IDC's own reports:
+- **Calendar Q1 2026:** about 61.8 million (https://macmyths.com/iphone-statistics-2026-revenue-market-share-installed-base-and-ios-adoption).
+- **Calendar Q2 2026:** about 55.7 million (https://www.itechguides.com/iphone-statistics-revenue-market-share-installed-base-and-ios-adoption-in-2026).
+- **Calendar Q3 2026:** about 57.3 million, preliminary data dated October 14, 2026 (https://bitsfrombytes.com/smartphone-statistics).
+
+I haven't added these up into a fiscal-year total. They follow calendar quarters, while Apple's fiscal 2026 ran from late September 2025 to September 26, 2026. I didn't find an IDC figure for October–December 2025, which falls in Apple's fiscal year. These sites also say other research firms count differently, so their estimates may not match.
+
+**Sources**
+- Apple 10-K FY2026: Item 7 (Products and Services Performance, p. 26; Segment Operating Performance, p. 25; Product, Service and Software Announcements, p. 24) and Item 8 (Note 2 – Revenue, p. 39)
+- https://macmyths.com/iphone-statistics-2026-revenue-market-share-installed-base-and-ios-adoption
+- https://www.itechguides.com/iphone-statistics-revenue-market-share-installed-base-and-ios-adoption-in-2026
+- https://bitsfrombytes.com/smartphone-statistics
+
+[Cost $0.11 | input 13,597 + cached 13,167 tokens | output 1,974 tokens]
+[Trace: logs/traces/20261130-120426_7d64ec02.jsonl]

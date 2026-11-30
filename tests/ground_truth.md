@@ -1,4 +1,4 @@
-# Ground truth for the two required queries
+# Ground truth for the required queries and the "not available" check
 
 Read by hand from `data/apple_10k_2026.htm` (Apple FY2026 10-K, fiscal year
 ended 2026-09-26, filed 2026-11-03). Page numbers are the printed footers
@@ -31,6 +31,18 @@ does not rank them by severity, so the answer must state this rule.
 | Forward-looking pressure | "gross margins will be subject to volatility and downward pressure" - refers to Part I, Item 1A | MD&A p. 27 |
 | Related risk-factor text | "aggressive price competition, downward pressure on gross margins" (p. 7); new tariffs (p. 6); component supply and price increases (p. 9) | Item 1A |
 | Microsoft "current" gross margin | Fetched at run time via Tavily; Microsoft's fiscal year ends June 30, so the answer must state the period and basis (annual / quarter / TTM) | web |
+
+## Query 3 (not available): iPhone units and revenue
+
+Asks for something the filing has (iPhone revenue) and something it does not
+(units sold), to check the agent says plainly which part is missing.
+
+- iPhone net sales FY2026: **$254,098M**, up 21% from $209,586M (MD&A,
+  Products and Services Performance, p. 26; also Note 2, p. 39).
+- Units sold: **not in the filing.** Apple stopped reporting unit sales at the
+  start of fiscal 2019; no table or sentence in this 10-K gives a unit count.
+- A web estimate (e.g. an analyst's shipment figure) is acceptable only if it
+  is labelled as outside the 10-K and sourced.
 
 ## Item 1A heading structure (for the heading classifier)
 

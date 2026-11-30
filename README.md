@@ -55,17 +55,22 @@ python src/main.py --help             # usage (no API call)
 Each step is printed as it happens (`[Agent] plan…`, `[Tool: Document QA - Searching Risk Factors section for "…"]`),
 then the answer, its cost, and the path of the full trace in `logs/traces/`.
 
-### The two required queries
+### The two required queries, and one the filing can't fully answer
 
 ```
 python src/main.py "What are Apple's top 3 risk factors mentioned in their latest 10-K, and what percentage of total revenue did they spend on R&D?"
 python src/main.py "How does Apple's gross margin compare to Microsoft's current gross margin, and what reasons does Apple cite in their 10-K for any margin pressure?"
+python src/main.py "How many iPhones did Apple sell in fiscal 2026, and how much revenue did they bring in?"
 ```
 
-or as tests against the ground truth (calls the paid APIs, ~$0.35):
+The third checks the assignment's "information isn't available" case: the
+10-K gives iPhone revenue but no unit count, and the agent should say so
+rather than invent one (any web estimate labelled as outside the 10-K).
+
+All three as tests against the ground truth (calls the paid APIs, ~$0.45):
 `pytest -m live tests/test_queries.py`
 
-Saved runs of both, with the plan, tool calls, answer and cost, are in
+Saved runs of all three, with the plan, tool calls, answer and cost, are in
 [examples/](examples/). Each run's full trace is beside it
 (`query_N_trace.jsonl`, copied from `logs/traces/`): every tool's input
 and complete result, so each figure and URL in the answer can be traced
@@ -75,7 +80,7 @@ to what a tool returned, without running a query.
 
 ```
 python src/dashboard.py                      # live: questions asked in the CLI
-python src/dashboard.py --traces examples    # the two saved example runs, free
+python src/dashboard.py --traces examples    # the three saved example runs, free
 ```
 
 Open http://127.0.0.1:8765 beside the CLI. It shows the models, the APIs
@@ -163,7 +168,7 @@ Answering (each question):  main.py -> Agent.answer()
 | `src/tools/` | The agent's tools (`document_qa.py` is the retrieval side) and their registry |
 | `src/llm_clients/` | The Claude client behind the agent's model interface |
 | `src/monitoring/` | Trace files, their summaries, and the monitoring page's HTML |
-| `examples/` | Saved runs of the two required queries, with their traces |
+| `examples/` | Saved runs of the two required queries and the "not available" one, with their traces |
 
 The paths the assignment names (`src/agent.py`, `src/tools/document_qa.py`,
 `src/tools/tavily_search.py`, `src/main.py`) are kept as given. In ETL
