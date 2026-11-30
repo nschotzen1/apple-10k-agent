@@ -1,7 +1,7 @@
 """The assignment's two required queries, run for real and checked against
 tests/ground_truth.md.
 
-They call the Claude and Tavily APIs (about $0.25 per run) and need Qdrant
+They call the Claude and Tavily APIs (about $0.35 per run) and need Qdrant
 running with the filing indexed, so they run only when asked:
 
     pytest -m live tests/test_queries.py

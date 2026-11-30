@@ -345,12 +345,19 @@ Each line: the decision, then why.
 - **Planning step in Phase 1 = the system prompt asks for a visible plan
   before the first tool call;** the CLI prints it. The separate cheap
   planner model stays a Phase 2 option.
-- **Live query tests are opt-in (`pytest -m live`).** They cost ~$0.25 and
+- **Live query tests are opt-in (`pytest -m live`).** They cost ~$0.35 and
   need Qdrant; a plain `pytest` must stay free and offline.
 - **Phase 1 end-to-end result (2026-11-26):** both required queries match
   the ground truth. Q1: 9.56% (45,765 / 478,834), first three risks, p. 32,
   $0.07, 24 s. Q2: Apple 48.8% (p. 27), says the margin rose, follows MD&A
   to Item 1A, Microsoft FY2026 67.9% from its earnings release, $0.15, 36 s.
+- **Codex works on its own branch in a separate git worktree** for
+  well-specified tasks, commits there; Claude reviews the diff and the user
+  approves the merge. Keeps design decisions with the user and avoids two
+  agents writing to one branch. Codex's sandbox cannot write git's lock
+  file even with extra writable roots, so Codex edits and tests, and
+  Claude commits (with Codex credited) after review. Launch with stdin
+  closed (`< /dev/null`), or `codex exec` waits for input forever.
 - **HTML parser (lxml), with `XMLParsedAsHTMLWarning` silenced.** EDGAR
   files start with an `<?xml?>` line, which triggers the warning, but the
   HTML parser reads them correctly and tolerates the malformed markup some
@@ -501,3 +508,29 @@ Each line: the decision, then why.
   skipped when the index has chunks (`--reindex` forces it) to save 25 s
   per start. It calls `ingest_filing` directly, not `ingest.main`, whose
   INFO logging would flood the question prompt.
+
+## Pre-submission review (2026-11-30)
+
+- **Reviewed against the assignment PDF before handing in.** Every
+  requirement and all four bonuses are covered; the 310 offline tests
+  pass; the figures in the example answers match the filing.
+- **Ground truth re-checked against its cited pages** (risk titles
+  pp. 6-7, MD&A p. 27, income statement p. 32); its "awaiting
+  spot-check" notes are closed.
+- **`requests` and `tokenizers` pinned in `requirements.txt`.** The code
+  imports both directly; before, they arrived only as other packages'
+  dependencies, so an upstream change could have broken a fresh install.
+- **Live re-run after the cleanup:** both required queries pass
+  (`pytest -m live`). Query 1: $0.12, 10-K tools and calculator, no web
+  search. Query 2: $0.21, 10-K tools, Tavily and calculator. The README's
+  cost estimate is raised from ~$0.25 to ~$0.35 to match.
+- **Submitted as a private GitHub repo, shared with the reviewers as
+  invited collaborators.** They get full read access; the work stays out
+  of public view.
+- **AI-assisted development stays visible.** `CLAUDE.md` (the working
+  agreement), the clarity-review skill, the Codex reviews recorded here
+  and the Co-Authored-By lines are kept: how the work was directed and
+  checked is part of what the submission shows.
+- **A stray untracked prompt file (`tavily_prompt.txt`) was deleted, not
+  committed.** It held only an instruction for an agent to fetch and run
+  an outside setup file; it was not acted on.

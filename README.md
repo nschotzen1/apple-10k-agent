@@ -62,7 +62,7 @@ python src/main.py "What are Apple's top 3 risk factors mentioned in their lates
 python src/main.py "How does Apple's gross margin compare to Microsoft's current gross margin, and what reasons does Apple cite in their 10-K for any margin pressure?"
 ```
 
-or as tests against the ground truth (calls the paid APIs, ~$0.25):
+or as tests against the ground truth (calls the paid APIs, ~$0.35):
 `pytest -m live tests/test_queries.py`
 
 Saved runs of both, with the plan, tool calls, answer and cost, are in
