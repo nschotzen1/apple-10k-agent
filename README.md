@@ -91,6 +91,19 @@ cost, time), each tool call with its input and what it returned, and the
 answer. Latency is split into model, tools and other time. The page only
 reads `logs/traces/` and `config.toml`, so it never calls a model.
 
+## How it was built
+
+1. **Expected answers first.** Before any code, the facts both queries must
+   produce were read from the filing by hand into `tests/ground_truth.md`.
+2. **A thin end-to-end slice next:** parse, chunk, store, tools, agent, CLI,
+   just enough to answer both queries, checked against that ground truth.
+   Tables, page citations, planning and cross-references came after.
+3. **Test-driven throughout:** each module one behaviour at a time, the
+   failing test written and run first, then the code to pass it.
+4. **Reviewed, then fixed test-first:** two Codex reviews and two fresh
+   Claude reviews; each finding was checked against the code before acting
+   on it (DECISIONS.md lists what was fixed and what was wrong).
+
 ## Tests
 
 `pytest` runs every test that calls no paid API (~30 s; the first run
@@ -123,8 +136,8 @@ Answering (each question):  main.py -> Agent.answer()
   statements for figures, web only for outside data, calculator for every
   calculation, cite every claim). Our own loop in `src/agent.py` runs the
   calls. At a round limit or a cost limit (checked after each model reply)
-  no more tools run, and one closing reply answers from what was gathered,
-  marked as stopped early and saying what is missing.
+  that round's tools are the last, and one closing reply answers from what
+  was gathered, marked as stopped early and saying what is missing.
 - **Tools:** `search_10k`, `list_10k_subsections`, `read_10k_subsection`
   (the document QA tool, `src/tools/document_qa.py`), `tavily_search`,
   `calculator`.

@@ -192,13 +192,14 @@ were tried and dropped are under [How it evolved](#how-it-evolved) at the end.
 - **All results of one reply go back in one message;** splitting them
   teaches the model to stop calling tools in parallel.
 - **Limits in `config.toml`:** at most 10 model replies with tools and
-  $0.50 per question. At either limit the tools still asked for are not
-  run, and one closing reply answers from what was gathered, marked as
-  stopped early and saying what is missing. Returning only "Stopped" threw
-  away everything found (query 2 used 7 of the 10 rounds). The closing
-  reply is paid for, so a question can pass the cost limit by about two
-  replies' cost. The instruction is a note beside the "not run" results,
-  since Claude Opus 5.5 rejects a forced tool choice.
+  $0.50 per question. At either limit that round's tools still run (they
+  cost next to nothing; the limits are on model calls and money) and one
+  closing reply reads their results and answers from everything
+  gathered, marked as stopped early and saying what is missing. Returning
+  only "Stopped" threw away everything found (query 2 used 7 of the 10
+  rounds). The closing reply is paid for, so a question can pass the cost
+  limit by about two replies' cost. The instruction is a note beside the
+  results, since Claude Opus 5.5 rejects a forced tool choice.
 - **Prompt caching on:** each round re-sends the prompt, tools and history;
   cached input costs 5% of the normal price.
 - **Refusal fallback is a config switch,** since not every model has it.
@@ -231,10 +232,14 @@ were tried and dropped are under [How it evolved](#how-it-evolved) at the end.
   (`src/agent.py`, `src/main.py`, `src/tools/document_qa.py`,
   `prompts/system_prompt.txt`) stay, so a reviewer can compare. One
   concept per file.
-- **Test-driven, one behaviour at a time;** tests are flat, one file per
-  module, using the real filing plus small hand-written HTML for edge cases.
-- **Ground truth written by hand before code** (`tests/ground_truth.md`);
-  every later step is checked against it.
+- **Test-driven at two levels.** Outer: the expected answers were written
+  by hand from the filing before any code (`tests/ground_truth.md`, the
+  first commit), and the live query tests check against them. Inner: each
+  module was built one behaviour at a time, failing test first, then the
+  code to pass it. Reason: the answers are what is graded, so they were
+  fixed first; and a test seen failing is known to test something.
+- **Tests are flat, one file per module,** using the real filing plus small
+  hand-written HTML for edge cases.
 - **Live tests are opt-in (`pytest -m live`)** and check meaning, not exact
   wording, since the model phrases a correct answer differently each run.
   A plain `pytest` stays free and offline.
