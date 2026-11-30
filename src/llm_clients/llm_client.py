@@ -66,6 +66,8 @@ class LLMResponse:
 class ToolResultsMessage:
     # (tool call id, result) for every call in the previous reply, in order.
     results: list[tuple[str, ToolResult]]
+    # Text for the model after the results, e.g. that a limit was reached.
+    note: str = ""
 
 
 ConversationItem = UserMessage | LLMResponse | ToolResultsMessage

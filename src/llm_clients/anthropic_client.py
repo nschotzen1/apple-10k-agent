@@ -97,13 +97,14 @@ def _to_message(item: ConversationItem) -> dict:
     if isinstance(item, ToolResultsMessage):
         # All results in one message: splitting them teaches the model to
         # stop calling tools in parallel.
-        return {
-            "role": "user",
-            "content": [
-                {"type": "tool_result", "tool_use_id": call_id, "content": result.content, "is_error": result.is_error}
-                for call_id, result in item.results
-            ],
-        }
+        content = [
+            {"type": "tool_result", "tool_use_id": call_id, "content": result.content, "is_error": result.is_error}
+            for call_id, result in item.results
+        ]
+        if item.note:
+            # Tool results must come first in the message; text may follow them.
+            content.append({"type": "text", "text": item.note})
+        return {"role": "user", "content": content}
     raise TypeError(f"Unknown conversation item: {item!r}")
 
 

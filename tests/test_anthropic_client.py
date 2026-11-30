@@ -116,6 +116,18 @@ def test_earlier_reply_goes_back_unchanged_with_tool_results_in_one_message():
     assert final.text == "1 + 1 = 2."
 
 
+
+def test_a_note_beside_tool_results_goes_after_them_as_text():
+    sent_bodies: list[dict] = []
+    client = make_client([TOOL_USE_REPLY, FINAL_REPLY], sent_bodies)
+    question = UserMessage("What is 1 + 1?")
+    first = client.respond("system", [question], [Calculator()])
+    results = ToolResultsMessage([("toolu_1", ToolResult("Not run", is_error=True))], note="Answer now.")
+
+    client.respond("system", [question, first, results], [Calculator()])
+
+    assert sent_bodies[1]["messages"][2]["content"][-1] == {"type": "text", "text": "Answer now."}
+
 def test_fallback_is_left_out_when_switched_off():
     sent_bodies: list[dict] = []
     client = AnthropicClient(fake_anthropic([FINAL_REPLY], sent_bodies), model=MODEL, effort="low", refusal_fallback=False)

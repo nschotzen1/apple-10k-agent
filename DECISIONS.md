@@ -191,9 +191,14 @@ were tried and dropped are under [How it evolved](#how-it-evolved) at the end.
   matches the schema.
 - **All results of one reply go back in one message;** splitting them
   teaches the model to stop calling tools in parallel.
-- **Limits in `config.toml`:** at most 10 model replies and $0.50 per
-  question. The cost is checked after each reply, so one reply can pass
-  the limit; the loop then stops and says so.
+- **Limits in `config.toml`:** at most 10 model replies with tools and
+  $0.50 per question. At either limit the tools still asked for are not
+  run, and one closing reply answers from what was gathered, marked as
+  stopped early and saying what is missing. Returning only "Stopped" threw
+  away everything found (query 2 used 7 of the 10 rounds). The closing
+  reply is paid for, so a question can pass the cost limit by about two
+  replies' cost. The instruction is a note beside the "not run" results,
+  since Claude Opus 5.5 rejects a forced tool choice.
 - **Prompt caching on:** each round re-sends the prompt, tools and history;
   cached input costs 5% of the normal price.
 - **Refusal fallback is a config switch,** since not every model has it.
@@ -277,5 +282,10 @@ Ideas that were decided early and later dropped, with the reason:
 - **Fixed after the pre-submission Claude review:** an Item sent as a number
   (8) crashed the 10-K tools; "Note 1" was ambiguous with Notes 10–14; a
   bad `config.toml` printed a traceback; no example showed the "not
-  available" case. This file was also rewritten from a dated log into the
+  available" case.
+- **Fixed after the second Claude review:** the "Apple Inc." line at the
+  top of each statement page stretched the statement before onto it
+  (income statement cited as pp. 32-33); setting types were not checked;
+  hitting a limit discarded everything gathered instead of answering
+  from it. This file was also rewritten from a dated log into the
   current design.

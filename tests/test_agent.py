@@ -121,24 +121,45 @@ def test_model_unavailable_gives_a_clear_answer_instead_of_crashing():
     assert answer.text == "The model could not be reached (Claude API error: overloaded). Please try again."
 
 
-def test_loop_stops_after_the_round_limit():
+def test_at_the_round_limit_the_model_answers_from_what_it_has():
+    # Throwing away everything gathered would leave the user with nothing.
     settings = AgentSettings(**{**SETTINGS.__dict__, "max_tool_rounds": 2})
-    llm = ScriptedLLM([reply(tool_calls=[CALCULATE]), reply(tool_calls=[CALCULATE])])
+    llm = ScriptedLLM([
+        reply(tool_calls=[CALCULATE]),
+        reply(tool_calls=[CALCULATE]),
+        reply("R&D was 9.56%; I could not check the 2025 figure."),
+    ])
 
     answer = make_agent(llm, settings).answer("q")
 
-    assert len(llm.conversations) == 2
-    assert "Stopped after 2 model replies without a final answer" in answer.text
+    closing_request = llm.conversations[2][-1]
+    assert isinstance(closing_request, ToolResultsMessage)
+    assert all(result.is_error and "Not run" in result.content for _, result in closing_request.results)
+    assert "answer now" in closing_request.note.lower()
+    assert answer.text.startswith("R&D was 9.56%; I could not check the 2025 figure.")
+    assert "[Stopped early: the limit of 2 model replies was reached" in answer.text
 
 
-def test_loop_stops_once_the_cost_cap_is_reached():
+def test_at_the_cost_limit_the_model_answers_from_what_it_has():
     settings = AgentSettings(**{**SETTINGS.__dict__, "max_cost_per_question_usd": 0.03})
-    llm = ScriptedLLM([reply(tool_calls=[CALCULATE]), reply(tool_calls=[CALCULATE]), reply("never reached")])
+    llm = ScriptedLLM([reply(tool_calls=[CALCULATE]), reply(tool_calls=[CALCULATE]), reply("Partial answer.")])
 
     answer = make_agent(llm, settings).answer("q")
 
-    assert len(llm.conversations) == 2
-    assert "Stopped: this question has cost $0.04, over the $0.03 limit" in answer.text
+    assert len(llm.conversations) == 3
+    assert answer.text.startswith("Partial answer.")
+    assert "the $0.03 cost limit was reached" in answer.text
+    # The closing reply is paid for too, so the total can pass the limit by one reply.
+    assert round(answer.total_cost_usd, 2) == 0.06
+
+
+def test_if_the_model_still_asks_for_tools_the_user_is_told_it_stopped():
+    settings = AgentSettings(**{**SETTINGS.__dict__, "max_tool_rounds": 2})
+    llm = ScriptedLLM([reply(tool_calls=[CALCULATE])] * 3)
+
+    answer = make_agent(llm, settings).answer("q")
+
+    assert "Stopped after 2 model replies without a final answer" in answer.text
 
 
 def test_refusal_and_cut_off_replies_are_explained():
@@ -189,7 +210,7 @@ def test_tools_asked_for_in_the_last_allowed_reply_are_not_run():
     # spend money (a Tavily credit) and time.
     settings = AgentSettings(**{**SETTINGS.__dict__, "max_tool_rounds": 2})
     events: list = []
-    llm = ScriptedLLM([reply(tool_calls=[CALCULATE]), reply(tool_calls=[CALCULATE])])
+    llm = ScriptedLLM([reply(tool_calls=[CALCULATE]), reply(tool_calls=[CALCULATE]), reply("answer")])
 
     make_agent(llm, settings, events).answer("q")
 

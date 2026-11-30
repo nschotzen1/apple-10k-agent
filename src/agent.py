@@ -5,15 +5,18 @@
    one message; repeat.
 3. When the reply is a final answer, return it.
 
-The loop also stops at max_tool_rounds or when the question has cost more
-than max_cost_per_question_usd, and never crashes on a tool or API failure:
-the model or the user is told what went wrong instead.
+At max_tool_rounds, or once the question has cost max_cost_per_question_usd,
+the tools still asked for are not run: one closing call asks the model to
+answer from what it has gathered and say what is missing. The loop never
+crashes on a tool or API failure: the model or the user is told what went
+wrong instead.
 """
 
+import itertools
 import logging
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from agent_events import (
     AgentEvent,
@@ -50,6 +53,21 @@ class Answer:
     total_usage: TokenUsage
 
 
+@dataclass
+class _QuestionTotals:
+    """What one question has used so far, added up across model calls."""
+
+    tool_calls: list[ToolCall] = field(default_factory=list)
+    cost_usd: float = 0.0
+    usage: TokenUsage = field(default_factory=lambda: TokenUsage(0, 0, 0, 0))
+
+
+CLOSING_NOTE = (
+    "{limit} was reached, so no more tools can run. Answer now from what you "
+    "have gathered, cite it as usual, and say what you could not check."
+)
+
+
 class Agent:
     def __init__(
         self,
@@ -69,51 +87,85 @@ class Agent:
     def answer(self, question: str) -> Answer:
         self._emit(QuestionAsked(question_id=uuid.uuid4().hex[:8], question=question))
         conversation: list[ConversationItem] = [UserMessage(question)]
-        tool_calls: list[ToolCall] = []
-        total_cost = 0.0
-        total_usage = TokenUsage(0, 0, 0, 0)
+        totals = _QuestionTotals()
 
-        for round_number in range(1, self._settings.max_tool_rounds + 1):
-            started = time.monotonic()
+        # No end here: every round returns, at the latest when a limit is reached.
+        for round_number in itertools.count(start=1):
             try:
-                response = self._llm_client.respond(self._system_prompt, conversation, self._tools)
+                response = self._call_model(round_number, conversation, totals)
             except LLMUnavailableError as error:
-                self._emit(ModelCallFailed(round_number, str(error), seconds=time.monotonic() - started))
-                text = f"The model could not be reached ({error}). Please try again."
-                return self._finish(text, tool_calls, total_cost, total_usage)
-            call_cost = cost_usd(response.usage, self._prices_for(response.model))
-            total_cost += call_cost
-            total_usage = _add_usage(total_usage, response.usage)
-            self._emit(
-                ModelCalled(
-                    round_number=round_number,
-                    model=response.model,
-                    stop_reason=response.stop_reason.value,
-                    usage=response.usage,
-                    cost_usd=call_cost,
-                    seconds=time.monotonic() - started,
-                    request_id=response.request_id,
-                    text=response.text,
-                )
-            )
-            conversation.append(response)
-
+                return self._finish(f"The model could not be reached ({error}). Please try again.", totals)
             if response.stop_reason != StopReason.TOOL_USE:
-                return self._finish(_final_text(response), tool_calls, total_cost, total_usage)
-            if round_number == self._settings.max_tool_rounds:
-                # No model call is left to read these tools' results.
-                break
-            if total_cost >= self._settings.max_cost_per_question_usd:
-                text = (
-                    f"Stopped: this question has cost ${total_cost:.2f}, over the "
-                    f"${self._settings.max_cost_per_question_usd:.2f} limit (config.toml [agent])."
-                )
-                return self._finish(text, tool_calls, total_cost, total_usage)
-            tool_calls.extend(response.tool_calls)
+                return self._finish(_final_text(response), totals)
+            limit = self._limit_reached(round_number, totals.cost_usd)
+            if limit:
+                return self._closing_answer(limit, round_number, response.tool_calls, conversation, totals)
+            totals.tool_calls.extend(response.tool_calls)
             conversation.append(ToolResultsMessage([(call.id, self._run_tool(call)) for call in response.tool_calls]))
 
-        text = f"Stopped after {self._settings.max_tool_rounds} model replies without a final answer (config.toml [agent])."
-        return self._finish(text, tool_calls, total_cost, total_usage)
+    def _call_model(self, round_number: int, conversation: list[ConversationItem], totals: _QuestionTotals) -> LLMResponse:
+        """One model call: its cost is added to the totals and it joins the conversation."""
+        started = time.monotonic()
+        try:
+            response = self._llm_client.respond(self._system_prompt, conversation, self._tools)
+        except LLMUnavailableError as error:
+            self._emit(ModelCallFailed(round_number, str(error), seconds=time.monotonic() - started))
+            raise
+        call_cost = cost_usd(response.usage, self._prices_for(response.model))
+        totals.cost_usd += call_cost
+        totals.usage = _add_usage(totals.usage, response.usage)
+        self._emit(
+            ModelCalled(
+                round_number=round_number,
+                model=response.model,
+                stop_reason=response.stop_reason.value,
+                usage=response.usage,
+                cost_usd=call_cost,
+                seconds=time.monotonic() - started,
+                request_id=response.request_id,
+                text=response.text,
+            )
+        )
+        conversation.append(response)
+        return response
+
+    def _limit_reached(self, round_number: int, cost_so_far: float) -> str | None:
+        """Which limit stops the tools, in words, or None while both allow more."""
+        # >=, not ==: a limit of 0 must stop too, not run until the cost limit.
+        if round_number >= self._settings.max_tool_rounds:
+            return f"The limit of {self._settings.max_tool_rounds} model replies"
+        if cost_so_far >= self._settings.max_cost_per_question_usd:
+            return f"The ${self._settings.max_cost_per_question_usd:.2f} cost limit"
+        return None
+
+    def _closing_answer(
+        self,
+        limit: str,
+        round_number: int,
+        unrun_calls: list[ToolCall],
+        conversation: list[ConversationItem],
+        totals: _QuestionTotals,
+    ) -> Answer:
+        """One more model call, asking for an answer from what was gathered.
+
+        Every tool call needs a result before the model can reply, so each
+        one is answered "not run". Tools stay declared: the API requires them
+        once the conversation holds tool calls, and Claude Opus 5.5 does not
+        accept a forced tool choice, so the instruction is in the note.
+        """
+        not_run = ToolResult(f"Not run: {limit.lower()} was reached.", is_error=True)
+        conversation.append(ToolResultsMessage([(call.id, not_run) for call in unrun_calls], note=CLOSING_NOTE.format(limit=limit)))
+        stopped = f"Stopped after {round_number} model replies without a final answer (config.toml [agent])."
+        try:
+            response = self._call_model(round_number + 1, conversation, totals)
+        except LLMUnavailableError:
+            return self._finish(stopped, totals)
+        if response.stop_reason == StopReason.TOOL_USE:
+            # It asked for tools again instead of answering: keep any text it wrote.
+            text = f"{response.text}\n\n{stopped}" if response.text else stopped
+            return self._finish(text, totals)
+        explanation = f"[Stopped early: {limit.lower()} was reached; this answer uses what was gathered before then (config.toml [agent]).]"
+        return self._finish(f"{_final_text(response)}\n\n{explanation}", totals)
 
     def _run_tool(self, call: ToolCall) -> ToolResult:
         started = time.monotonic()
@@ -147,9 +199,9 @@ class Agent:
             return self._settings.prices[self._settings.model]
         return self._settings.prices[model]
 
-    def _finish(self, text: str, tool_calls: list[ToolCall], total_cost: float, total_usage: TokenUsage) -> Answer:
-        self._emit(AnswerGiven(text=text, total_cost_usd=total_cost, total_usage=total_usage))
-        return Answer(text=text, tool_calls=tool_calls, total_cost_usd=total_cost, total_usage=total_usage)
+    def _finish(self, text: str, totals: _QuestionTotals) -> Answer:
+        self._emit(AnswerGiven(text=text, total_cost_usd=totals.cost_usd, total_usage=totals.usage))
+        return Answer(text=text, tool_calls=totals.tool_calls, total_cost_usd=totals.cost_usd, total_usage=totals.usage)
 
     def _emit(self, event: AgentEvent) -> None:
         for listener in self._listeners:

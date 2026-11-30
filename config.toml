@@ -26,10 +26,12 @@ effort = "high"
 # If the model declines a request, another model answers in the same call
 # (beta). Set false for models that do not offer it, e.g. Claude Haiku 5.5.
 refusal_fallback = true
-# The tool loop stops and says so once a question has cost this much.
-# Checked after each model reply, so a single reply can go past it.
+# Once a question has cost this much, no more tools run: one closing reply
+# answers from what was gathered and says what is missing. Checked after
+# each model reply, so the total can pass it by about two replies' cost.
 max_cost_per_question_usd = 0.50
-# Model replies per question; each may call several tools at once.
+# Model replies that may call tools (each may call several at once); a
+# closing reply, without tools, follows if this is reached.
 max_tool_rounds = 10
 
 # US dollars per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing

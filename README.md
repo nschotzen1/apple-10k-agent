@@ -122,8 +122,9 @@ Answering (each question):  main.py -> Agent.answer()
   and the rules in `prompts/system_prompt.txt` (plan first, read financial
   statements for figures, web only for outside data, calculator for every
   calculation, cite every claim). Our own loop in `src/agent.py` runs the
-  calls and stops at a round limit or a cost limit (checked after each
-  model reply).
+  calls. At a round limit or a cost limit (checked after each model reply)
+  no more tools run, and one closing reply answers from what was gathered,
+  marked as stopped early and saying what is missing.
 - **Tools:** `search_10k`, `list_10k_subsections`, `read_10k_subsection`
   (the document QA tool, `src/tools/document_qa.py`), `tavily_search`,
   `calculator`.
