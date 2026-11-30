@@ -234,3 +234,7 @@ application"); see DECISIONS.md.
   cited to Operating Expenses, p. 27, whose only "15%" is a different
   figure. Found by the pre-submission review; nothing checks citations
   claim by claim (see Not yet built).
+- **A calculation can skip the calculator.** In the query 2 example,
+  "about three-quarters of Apple's sales are hardware" was worked out
+  without it. It is right (355,533 / 478,834 = 74.3%), but the prompt's
+  rule is only a rule; nothing enforces it.
