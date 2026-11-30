@@ -3,8 +3,8 @@
 Read by hand from `data/apple_10k_2026.htm` (Apple FY2026 10-K, fiscal year
 ended 2026-09-26, filed 2026-11-03). Page numbers are the printed footers
 ("Apple Inc. | 2026 Form 10-K | N"). `tests/test_queries.py` checks the
-agent's answers against this list. Status: awaiting the user's spot-check in
-the browser (pages 6-7, 27, 32).
+agent's answers against this list. Every value below was re-checked against
+the text of its cited printed page (pp. 6-7, 27, 32).
 
 ## Query 1: top 3 risk factors and R&D as % of revenue
 
@@ -36,8 +36,8 @@ does not rank them by severity, so the answer must state this rule.
 
 33 headings between "Item 1A. Risk Factors" (p. 5) and "Item 1B." (p. 20):
 5 risk categories and 28 individual risk factors. Used to measure the
-heading rules. Source: Codex recon, re-checked against the raw HTML by
-full heading text (status: awaiting the user's spot-check).
+heading rules. Counted from the raw HTML by full heading text;
+`tests/test_heading_classifier.py` asserts the 33 and 28.
 
 | Risk category (bold, not italic, no final ".") | Page | Risks under it |
 |---|---|---|

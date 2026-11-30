@@ -2,13 +2,13 @@
 
 Each line: the decision, then why.
 
-## Where we are (2026-11-26)
+## Where we are (2026-11-30)
 
 - Done: both required queries and all four bonuses, tested against
-  `tests/ground_truth.md`; example outputs in `examples/`. Two Codex
-  reviews; the agreed fixes are in (see the end of this file).
+  `tests/ground_truth.md` (its values re-checked against their cited
+  pages); example outputs in `examples/`. Two Codex reviews; the agreed
+  fixes are in (see the end of this file).
 - Done: a local monitoring page (`src/dashboard.py`).
-- Open: the user's spot-check of the ground truth (pages 6-7, 27, 32).
 - Entries below are in the order they were made; later ones supersede
   earlier ones where they differ.
 
@@ -57,7 +57,10 @@ Each line: the decision, then why.
   search not available locally). Second opinion from Codex agreed.
 - **Hybrid search: dense vectors + BM25, fused with RRF.** Financial questions
   use exact terms ("Research and development", "Total net sales") that pure
-  vector search can miss.
+  vector search can miss. (Superseded: not built. Search is dense-only, and
+  the agent reaches the income statement by searching within Item 8 or
+  reading it by title;
+  BM25 is under "Not yet built" in the README.)
 - **Local embeddings via `fastembed`.** No extra API key for reviewers;
   deterministic; same library produces the BM25 sparse vectors for Qdrant.
 - **Chunk by document structure, not by page.** Section (Item) -> subsection
@@ -348,13 +351,6 @@ Each line: the decision, then why.
   the ground truth. Q1: 9.56% (45,765 / 478,834), first three risks, p. 32,
   $0.07, 24 s. Q2: Apple 48.8% (p. 27), says the margin rose, follows MD&A
   to Item 1A, Microsoft FY2026 67.9% from its earnings release, $0.15, 36 s.
-- **Codex works on its own branch in a separate git worktree** for
-  well-specified tasks, commits there; Claude reviews the diff and the user
-  approves the merge. Keeps design decisions with the user and avoids two
-  agents writing to one branch. Codex's sandbox cannot write git's lock
-  file even with extra writable roots, so Codex edits and tests, and
-  Claude commits (with Codex credited) after review. Launch with stdin
-  closed (`< /dev/null`), or `codex exec` waits for input forever.
 - **HTML parser (lxml), with `XMLParsedAsHTMLWarning` silenced.** EDGAR
   files start with an `<?xml?>` line, which triggers the warning, but the
   HTML parser reads them correctly and tolerates the malformed markup some
