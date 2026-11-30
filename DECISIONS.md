@@ -64,8 +64,9 @@ were tried and dropped are under [How it evolved](#how-it-evolved) at the end.
   served `.htm` carries an injected bot-check script.
 - **Settings in `config.toml`, secrets in `.env`.** Everything tunable
   (model, effort, limits, prices, enabled tools) is one readable file;
-  Python's `tomllib` needs no dependency. A problem in it ends the program
-  with a one-line message naming the setting.
+  Python's `tomllib` needs no dependency. A missing or mistyped setting
+  (e.g. `max_tool_rounds = "10"`) ends the program at startup with a
+  one-line message naming it.
 - **Pinned versions:** Qdrant server and client 1.20.0 (matching minor
   versions), anthropic SDK 2.8.0, python-dotenv 1.2.4; each the newest
   release over two weeks old. `requests` and `tokenizers` are pinned
@@ -150,8 +151,11 @@ were tried and dropped are under [How it evolved](#how-it-evolved) at the end.
 - **The collection is named after the embedding model:** vectors from
   different models cannot be compared.
 - **Stable ids (company + year + form + position); re-indexing embeds
-  first, then deletes the filing's old chunks.** A failed embedding leaves
-  the old index in place, never an empty one.
+  first, then deletes the filing's old chunks and writes the new ones.**
+  Embedding is the slow step that can fail, and a failure there leaves the
+  old index in place. A failure in Qdrant's own write, after the delete,
+  would leave it empty or partial; then run `--reindex` again. Making the
+  swap atomic (write a new collection, then switch an alias) is a next step.
 
 ## Tools (`src/tools/`, `prompts/tools/`)
 

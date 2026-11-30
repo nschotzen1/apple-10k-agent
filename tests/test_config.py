@@ -99,3 +99,24 @@ def test_entry_points_turn_a_settings_problem_into_one_line(tmp_path):
         load_settings_or_exit(tmp_path / "config.toml")
 
     assert str(exit_info.value).startswith("Setup problem: No settings file")
+
+
+def test_setting_of_the_wrong_type_is_named_at_startup(tmp_path):
+    # "10" in quotes is text; it would only fail mid-question, inside the agent loop.
+    config_path = write_config(tmp_path, VALID_CONFIG.replace("max_tool_rounds = 10", 'max_tool_rounds = "10"'))
+
+    with pytest.raises(SettingsError, match="agent.max_tool_rounds must be a whole number"):
+        load_settings(config_path)
+
+
+def test_a_whole_number_is_accepted_where_a_decimal_is_expected(tmp_path):
+    config_path = write_config(tmp_path, VALID_CONFIG.replace("max_cost_per_question_usd = 0.5", "max_cost_per_question_usd = 1"))
+
+    assert load_settings(config_path).agent.max_cost_per_question_usd == 1
+
+
+def test_price_block_missing_a_price_is_named(tmp_path):
+    config_path = write_config(tmp_path, VALID_CONFIG.replace("cache_write = 5.0\n", ""))
+
+    with pytest.raises(SettingsError, match=r"agent.prices.claude-opus-5-5.cache_write"):
+        load_settings(config_path)
