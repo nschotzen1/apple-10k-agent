@@ -132,9 +132,11 @@ def test_at_the_round_limit_the_model_answers_from_what_it_has():
 
     answer = make_agent(llm, settings).answer("q")
 
+    # The tools asked for in the last round still run: they are nearly free,
+    # and the closing call reads their results.
     closing_request = llm.conversations[2][-1]
     assert isinstance(closing_request, ToolResultsMessage)
-    assert all(result.is_error and "Not run" in result.content for _, result in closing_request.results)
+    assert [result.content for _, result in closing_request.results] == ["45765 / 478834 * 100 = 9.557592"]
     assert "answer now" in closing_request.note.lower()
     assert answer.text.startswith("R&D was 9.56%; I could not check the 2025 figure.")
     assert "[Stopped early: the limit of 2 model replies was reached" in answer.text
@@ -205,16 +207,15 @@ def test_a_fallback_model_without_prices_is_costed_at_the_configured_models_pric
     assert answer.total_cost_usd == 0.02
 
 
-def test_tools_asked_for_in_the_last_allowed_reply_are_not_run():
-    # Their results could never reach the model; running them would only
-    # spend money (a Tavily credit) and time.
+def test_tools_asked_for_in_the_last_allowed_reply_still_run():
     settings = AgentSettings(**{**SETTINGS.__dict__, "max_tool_rounds": 2})
     events: list = []
     llm = ScriptedLLM([reply(tool_calls=[CALCULATE]), reply(tool_calls=[CALCULATE]), reply("answer")])
 
-    make_agent(llm, settings, events).answer("q")
+    answer = make_agent(llm, settings, events).answer("q")
 
-    assert sum(isinstance(event, ToolCalled) for event in events) == 1
+    assert sum(isinstance(event, ToolCalled) for event in events) == 2
+    assert len(answer.tool_calls) == 2
 
 
 def test_a_failing_listener_does_not_stop_the_answer(caplog):

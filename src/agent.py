@@ -6,8 +6,9 @@
 3. When the reply is a final answer, return it.
 
 At max_tool_rounds, or once the question has cost max_cost_per_question_usd,
-the tools still asked for are not run: one closing call asks the model to
-answer from what it has gathered and say what is missing. The loop never
+the tools asked for in that round still run (they cost next to nothing),
+and one closing call asks the model to answer from what it has gathered
+and say what is missing. The loop never
 crashes on a tool or API failure: the model or the user is told what went
 wrong instead.
 """
@@ -63,8 +64,8 @@ class _QuestionTotals:
 
 
 CLOSING_NOTE = (
-    "{limit} was reached, so no more tools can run. Answer now from what you "
-    "have gathered, cite it as usual, and say what you could not check."
+    "{limit} was reached, so these are the last tool results. Answer now from "
+    "what you have gathered, cite it as usual, and say what you could not check."
 )
 
 
@@ -97,11 +98,12 @@ class Agent:
                 return self._finish(f"The model could not be reached ({error}). Please try again.", totals)
             if response.stop_reason != StopReason.TOOL_USE:
                 return self._finish(_final_text(response), totals)
+            totals.tool_calls.extend(response.tool_calls)
+            results = [(call.id, self._run_tool(call)) for call in response.tool_calls]
             limit = self._limit_reached(round_number, totals.cost_usd)
             if limit:
-                return self._closing_answer(limit, round_number, response.tool_calls, conversation, totals)
-            totals.tool_calls.extend(response.tool_calls)
-            conversation.append(ToolResultsMessage([(call.id, self._run_tool(call)) for call in response.tool_calls]))
+                return self._closing_answer(limit, round_number, results, conversation, totals)
+            conversation.append(ToolResultsMessage(results))
 
     def _call_model(self, round_number: int, conversation: list[ConversationItem], totals: _QuestionTotals) -> LLMResponse:
         """One model call: its cost is added to the totals and it joins the conversation."""
@@ -142,19 +144,18 @@ class Agent:
         self,
         limit: str,
         round_number: int,
-        unrun_calls: list[ToolCall],
+        results: list[tuple[str, ToolResult]],
         conversation: list[ConversationItem],
         totals: _QuestionTotals,
     ) -> Answer:
-        """One more model call, asking for an answer from what was gathered.
+        """One more model call, reading the last round's results, asking for
+        an answer from everything gathered.
 
-        Every tool call needs a result before the model can reply, so each
-        one is answered "not run". Tools stay declared: the API requires them
-        once the conversation holds tool calls, and Claude Opus 5.5 does not
-        accept a forced tool choice, so the instruction is in the note.
+        Tools stay declared: the API requires them once the conversation
+        holds tool calls, and Claude Opus 5.5 does not accept a forced tool
+        choice, so the instruction is a note beside the results.
         """
-        not_run = ToolResult(f"Not run: {limit.lower()} was reached.", is_error=True)
-        conversation.append(ToolResultsMessage([(call.id, not_run) for call in unrun_calls], note=CLOSING_NOTE.format(limit=limit)))
+        conversation.append(ToolResultsMessage(results, note=CLOSING_NOTE.format(limit=limit)))
         stopped = f"Stopped after {round_number} model replies without a final answer (config.toml [agent])."
         try:
             response = self._call_model(round_number + 1, conversation, totals)

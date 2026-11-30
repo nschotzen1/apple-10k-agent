@@ -26,8 +26,8 @@ effort = "high"
 # If the model declines a request, another model answers in the same call
 # (beta). Set false for models that do not offer it, e.g. Claude Haiku 5.5.
 refusal_fallback = true
-# Once a question has cost this much, no more tools run: one closing reply
-# answers from what was gathered and says what is missing. Checked after
+# Once a question has cost this much, that round's tools are the last: one
+# closing reply answers from what was gathered and says what is missing. Checked after
 # each model reply, so the total can pass it by about two replies' cost.
 max_cost_per_question_usd = 0.50
 # Model replies that may call tools (each may call several at once); a
