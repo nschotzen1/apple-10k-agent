@@ -146,6 +146,10 @@ were tried and dropped are under [How it evolved](#how-it-evolved) at the end.
   a number never loses its unit.
 - **Every chunk starts with a label line** ("Item 7 … > Gross Margin"),
   embedded with the text, so even a fragment says where it belongs.
+- **No overlap between chunks.** Overlap repairs context cut mid-thought;
+  here splits fall only at paragraph or sentence ends, each part carries
+  its label line, and `read_10k_subsection` returns all parts of a unit in
+  order. Overlap would only repeat text in search results.
 - Result on this filing: 216 chunks, 71 of them tables.
 
 ## Vector store (`src/vector_db/`)
@@ -190,6 +194,11 @@ were tried and dropped are under [How it evolved](#how-it-evolved) at the end.
 
 ## Agent and LLM (`src/agent.py`, `src/llm_clients/`)
 
+- **Retries are the Anthropic SDK's default: two, for rate limits,
+  overload and network errors.** If a call still fails mid-question, the
+  user gets "The model could not be reached ... Please try again" and the
+  tool results gathered so far are lost. Answering from them, as the
+  round and cost limits already do, is a next step.
 - **Model `claude-opus-5-5` at effort `high`,** both in `config.toml`.
   Effort is raised from the model's default because answer quality is what
   is graded; the Models API confirms the effort is supported at startup.
