@@ -91,7 +91,8 @@ def test_query_2_gross_margin_comparison_and_reasons(agent):
 
 def test_query_3_says_what_the_filing_does_not_contain(agent):
     answer = agent.answer(QUERY_3)
-    text = answer.text.lower()
+    # Without markdown emphasis: "does **not** say" must match "does not say".
+    text = answer.text.replace("*", "").lower()
 
     # The part that is there: iPhone net sales $254,098M (p. 26).
     assert "254,098" in answer.text

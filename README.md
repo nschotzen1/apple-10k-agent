@@ -255,14 +255,14 @@ application"); see DECISIONS.md.
   the answer (`logs/traces/<time>_<id>.jsonl`): its `ToolCalled` lines hold
   each tool's full result. One case was checked: "R&D grew 32%" came from
   the filing's own change column (Item 7, p. 27).
-- **A citation can point at the wrong passage.** In the query 1 example,
-  "sales grew 15%" is correct (Total net sales +15%, Item 7, pp. 25-26) but
-  is cited to Operating Expenses, p. 27, whose only "15%" is a different
-  figure. Found by the pre-submission review. The prompt now asks to cite
-  the passage that states a figure, not one that merely contains the same
-  number, and to label any inference "My reading"; nothing checks this
-  automatically yet (see Not yet built).
-- **A calculation can skip the calculator.** In the query 2 example,
-  "about three-quarters of Apple's sales are hardware" was worked out
-  without it. It is right (355,533 / 478,834 = 74.3%), but the prompt's
-  rule is only a rule; nothing enforces it.
+- **A citation can point at the wrong passage, or an inference can read
+  as fact.** Earlier runs did both: "sales grew 15%" (true, Item 7,
+  pp. 25-26) cited to p. 27, where "15%" is a different figure; and "the
+  gap reflects what each company sells" stated as fact. The prompt now
+  sorts every statement into a cited fact, a labelled "My reading", or a
+  stated gap, and the current examples follow it, but it is a rule the
+  model follows, not a check (see Not yet built).
+- **A calculation can skip the calculator.** An earlier query 2 run worked
+  out "about three-quarters of Apple's sales are hardware" without it
+  (right: 74.3%). The current examples use it for every figure, but
+  nothing enforces it.

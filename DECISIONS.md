@@ -9,10 +9,10 @@ were tried and dropped are under [How it evolved](#how-it-evolved) at the end.
   `tests/ground_truth.md`. A third saved query shows what the agent does
   when the filing lacks the answer. Saved runs and full traces are in
   `examples/`.
-- 315 offline tests pass (`pytest`, ~35 s, free); 5 live tests call the
+- 322 offline tests pass (`pytest`, ~35 s, free); 5 live tests call the
   paid APIs (`pytest -m live`, ~$0.45).
-- Reviewed before submission by two Codex reviews and a fresh Claude
-  review; the agreed fixes are in.
+- Reviewed before submission by three Codex reviews and two fresh Claude
+  reviews; the agreed fixes are in.
 
 ## How the agent should answer
 
@@ -267,7 +267,7 @@ were tried and dropped are under [How it evolved](#how-it-evolved) at the end.
   agreement), the clarity-review skill, the reviews recorded here and the
   Co-Authored-By lines show how the work was directed and checked.
 - **Every reviewer finding is verified before acting on it;** Codex was
-  wrong once (it said a risk in the query 1 example was cited unread; the
+  wrong once (it said a risk in an earlier query 1 example was cited unread; the
   trace shows the read).
 - **Submitted as a private GitHub repo** shared with the reviewers.
 
