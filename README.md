@@ -211,9 +211,10 @@ DECISIONS.md.
 
 ## Not yet built (Phase 2)
 
-Keyword (BM25) search beside meaning search, a separate planner model, an
-OpenAI client, scoping the 10-K tools to one filing (needed once a second
-filing is indexed).
+Keyword (BM25) search beside meaning search; scoping the 10-K tools to one
+filing (needed once a second filing is indexed); an automatic check that
+every number in an answer came from a tool result; claim-by-claim citation
+checks in the live tests; a second LLM provider behind `LLMClient`.
 
 Left out on purpose: follow-up questions with conversation history. The
 assignment asks for single questions ("No need to build a ... chat
@@ -227,3 +228,8 @@ application"); see DECISIONS.md.
   the answer (`logs/traces/<time>_<id>.jsonl`): its `ToolCalled` lines hold
   each tool's full result. One case was checked: "R&D grew 32%" came from
   the filing's own change column (Item 7, p. 27).
+- **A citation can point at the wrong passage.** In the query 1 example,
+  "sales grew 15%" is correct (Total net sales +15%, Item 7, p. 26) but is
+  cited to Operating Expenses, p. 27, whose only "15%" is a different
+  figure. Found by the pre-submission review; nothing checks citations
+  claim by claim (see Not yet built).
