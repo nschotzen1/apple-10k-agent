@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 from qdrant_client import QdrantClient
 
-from ingestion.document_context.cross_references import CrossReference
 from ingest import IngestionSummary, ingest_filing, main
+from ingestion.document_context.cross_references import CrossReference
 from tools.document_qa import ListSubsections, Search10k
 from vector_db.embeddings import EmbeddingModel
 from vector_db.qdrant_db_client import QdrantDbClient

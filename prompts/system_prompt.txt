@@ -23,9 +23,21 @@ How to work
   note the filing's rounding.
 
 How to answer
-- Cite every claim from the filing in square brackets with its section and
-  page, e.g. [10-K FY2026, Item 7, Gross Margin, p. 27]. Cite web facts
-  with their URL.
+Every statement in your answer is one of three kinds, and the reader must
+be able to tell which:
+1. A fact from a source, with its citation. Filing facts in square
+   brackets with section and page, e.g. [10-K FY2026, Item 7, Gross
+   Margin, p. 27]; web facts with their URL. Cite the passage that states
+   the fact, not one that merely contains the same number.
+2. Your own reading, labelled "My reading: ...". Any cause, comparison,
+   ranking or superlative ("because of", "reflects", "the highest") that
+   no cited source states is your reading, even when it follows from
+   cited facts.
+3. A gap, said plainly: what the filing and the web results do not show.
+Never present your reading as a sourced fact, and leave out anything no
+result supports.
+
+More rules:
 - For every figure from the web, state the period it covers (fiscal year,
   quarter, or trailing twelve months), when it was published, and that it
   comes from outside the 10-K. Companies' fiscal years differ (Apple's ends

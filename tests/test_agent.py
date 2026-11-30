@@ -1,6 +1,6 @@
-from config import AgentSettings, ModelPrices
 from agent import Agent
-from agent_events import AnswerGiven, ModelCallFailed, ModelCalled, QuestionAsked, ToolCalled
+from agent_events import AnswerGiven, ModelCalled, ModelCallFailed, QuestionAsked, ToolCalled
+from config import AgentSettings, ModelPrices
 from llm_clients.llm_client import (
     LLMResponse,
     LLMUnavailableError,

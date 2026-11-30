@@ -23,6 +23,15 @@ were tried and dropped are under [How it evolved](#how-it-evolved) at the end.
   three in filing order (the 10-K does not rank risks, and the answer says
   so), then the agent's own judgment of the most material, marked as
   judgment and read and cited like the rest.
+- **Every statement is a cited fact, a labelled reading, or a stated
+  gap.** The prompt's answer rules open with this. A cause or superlative
+  no source states ("the gap reflects what each company sells") is the
+  model's reading and says so ("My reading: ..."); a figure is cited to the
+  passage that states it, not one that merely contains the same number.
+  Reason: the third review found such sentences in live answers, and a
+  citation proves a fact, not an inference. Checking how often the model
+  drifts from this is QA, not part of the agent: an eval that matches each
+  cited figure to the trace is the next step, not built.
 - **Every calculation goes through the calculator tool,** and the filing's
   own rounding is noted (R&D 9.56% vs Apple's "10%"). LLMs slip on
   arithmetic; the trace then shows each calculation's inputs and result.
@@ -238,6 +247,11 @@ were tried and dropped are under [How it evolved](#how-it-evolved) at the end.
   module was built one behaviour at a time, failing test first, then the
   code to pass it. Reason: the answers are what is graded, so they were
   fixed first; and a test seen failing is known to test something.
+- **Lint: `ruff check src tests`, with `ruff.toml`.** Only checks that
+  find bugs (unused or undefined names, pycodestyle errors, import order);
+  line length is not enforced. Reason: a reviewer running ruff unconfigured
+  got 36 style findings and a wrong import order (`tomllib` sorted as
+  third-party), none of them a bug.
 - **Tests are flat, one file per module,** using the real filing plus small
   hand-written HTML for edge cases.
 - **Live tests are opt-in (`pytest -m live`)** and check meaning, not exact

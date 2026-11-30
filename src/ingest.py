@@ -16,16 +16,17 @@ from pathlib import Path
 
 from config import load_settings_or_exit
 from ingestion.chunking.chunker import chunk_blocks
-from ingestion.document_context.cross_references import find_cross_references
 from ingestion.chunking.filing_chunk import Chunk
-from ingestion.parsing.filing_metadata import FilingMetadata, read_filing_metadata
-from ingestion.parsing.filing_parser import parse_filing
+from ingestion.document_context.cross_references import find_cross_references
 from ingestion.document_context.heading_classifier import classify_risk_headings
 from ingestion.document_context.sections import item_number, label_sections
 from ingestion.document_context.subsections import label_subsections
+from ingestion.parsing.filing_metadata import FilingMetadata, read_filing_metadata
+from ingestion.parsing.filing_parser import parse_filing
 from vector_db.connection import VectorStoreSetupError, connect_vector_store
 from vector_db.embeddings import EmbeddingModel
 from vector_db.vector_store import VectorStore
+
 
 @dataclass(frozen=True)
 class IngestionSummary:

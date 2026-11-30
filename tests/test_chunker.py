@@ -3,12 +3,12 @@ from pathlib import Path
 import pytest
 
 from ingestion.chunking.chunker import chunk_blocks
-from ingestion.parsing.filing_block import Block, BlockKind
 from ingestion.chunking.filing_chunk import Chunk
-from ingestion.parsing.filing_parser import parse_filing
 from ingestion.document_context.heading_classifier import classify_risk_headings
 from ingestion.document_context.sections import label_sections
 from ingestion.document_context.subsections import label_subsections
+from ingestion.parsing.filing_block import Block, BlockKind
+from ingestion.parsing.filing_parser import parse_filing
 from vector_db.embeddings import EmbeddingModel
 
 FILING_PATH = Path(__file__).parent.parent / "data" / "apple_10k_2026.htm"

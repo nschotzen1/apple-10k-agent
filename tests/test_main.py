@@ -3,10 +3,10 @@ from datetime import date
 
 import pytest
 
-from agent_events import AnswerGiven, ModelCalled, QuestionAsked, ToolCalled
-from llm_clients.llm_client import TokenUsage
-from config import load_settings
 import main as cli
+from agent_events import AnswerGiven, ModelCalled, QuestionAsked, ToolCalled
+from config import load_settings
+from llm_clients.llm_client import TokenUsage
 from main import describe_event, load_system_prompt
 
 USAGE = TokenUsage(input_tokens=12_000, output_tokens=800, cache_read_input_tokens=30_000, cache_creation_input_tokens=0)

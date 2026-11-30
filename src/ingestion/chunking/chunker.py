@@ -12,8 +12,8 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from ingestion.parsing.filing_block import Block, BlockKind
 from ingestion.chunking.filing_chunk import Chunk
+from ingestion.parsing.filing_block import Block, BlockKind
 
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 

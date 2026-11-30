@@ -14,7 +14,8 @@ the facts the answers are checked against are in
 Requires Python 3.11+ and Docker.
 
 1. Clone the repository.
-2. `python -m venv .venv && source .venv/bin/activate`
+2. `python3.11 -m venv .venv && source .venv/bin/activate` (any 3.11+;
+   an older default `python` fails at startup on `import tomllib`)
 3. `pip install -r requirements.txt`
 4. Copy `.env.example` to `.env` and add `ANTHROPIC_API_KEY` and
    `TAVILY_API_KEY`.
@@ -42,12 +43,14 @@ python src/run_all.py --start-docker
 It starts Qdrant with `docker compose up -d` if it is not running
 (without `--start-docker` it only tells you to), indexes the filing if the
 index is empty (`--reindex` to rebuild), opens the monitoring page in your
-browser, then gives you the question prompt. `exit` stops it all.
+browser, then gives you the question prompt. `exit` stops the CLI and the
+monitoring page; Qdrant keeps running in Docker (`docker compose down`
+stops it), so the next start reuses the index.
 
 ### Or each piece on its own
 
 ```
-python src/main.py                    # ask questions; "exit" to quit
+python src/main.py                    # ask questions; "exit" to quit (needs the index: run ingest.py first)
 python src/main.py "your question"    # answer one question
 python src/main.py --help             # usage (no API call)
 ```
@@ -110,6 +113,9 @@ reads `logs/traces/` and `config.toml`, so it never calls a model.
 needs the embedding model, see Setup). Tests that call Claude or Tavily
 are marked `live` and only run with `pytest -m live`; keys come from
 `.env`.
+
+Lint: `ruff check src tests` (install with `pip install ruff`; settings
+in `ruff.toml`).
 
 ## Architecture
 
@@ -188,7 +194,11 @@ The paths the assignment names (`src/agent.py`, `src/tools/document_qa.py`,
 `src/tools/tavily_search.py`, `src/main.py`) are kept as given. In ETL
 terms, indexing is extract (`parsing/`), transform (`document_context/`,
 `chunking/`) and load (`vector_db/`). Tests sit flat in `tests/`, one file
-per module, named after it.
+per module, named after it. There is no `src/utils/`: every helper sits
+in the module that uses it, so nothing needed a shared home. The monitoring
+page's HTML (`src/monitoring/dashboard.html`) is the only non-Python file
+in `src/`: it is an optional extra, and the agent, tools and server are
+all Python.
 
 ## Design questions
 
@@ -221,14 +231,17 @@ DECISIONS.md.
 | `fastembed` | Local embedding model (`BAAI/bge-small-en-v1.5`): no API cost to index |
 | `beautifulsoup4`, `lxml` | Parsing the filing's HTML, including encoding detection |
 | `python-dotenv` | Loads API keys from `.env` |
+| `tokenizers` | Counts tokens with the embedding model's own tokenizer, so every chunk fits its 512-token limit |
+| `requests` | Used by `tavily-python`; imported directly only to catch its network errors in the search tool |
 | `pytest` | Tests |
 
 ## Not yet built (Phase 2)
 
 Keyword (BM25) search beside meaning search; scoping the 10-K tools to one
-filing (needed once a second filing is indexed); an automatic check that
-every number in an answer came from a tool result; claim-by-claim citation
-checks in the live tests; a second LLM provider behind `LLMClient`.
+filing (needed once a second filing is indexed); a citation eval (QA,
+outside the agent) that matches every cited figure and URL in an answer
+to the tool results in its trace, to measure how often the model drifts
+from the citation rules; a second LLM provider behind `LLMClient`.
 
 Left out on purpose: follow-up questions with conversation history. The
 assignment asks for single questions ("No need to build a ... chat
@@ -243,10 +256,12 @@ application"); see DECISIONS.md.
   each tool's full result. One case was checked: "R&D grew 32%" came from
   the filing's own change column (Item 7, p. 27).
 - **A citation can point at the wrong passage.** In the query 1 example,
-  "sales grew 15%" is correct (Total net sales +15%, Item 7, p. 26) but is
-  cited to Operating Expenses, p. 27, whose only "15%" is a different
-  figure. Found by the pre-submission review; nothing checks citations
-  claim by claim (see Not yet built).
+  "sales grew 15%" is correct (Total net sales +15%, Item 7, pp. 25-26) but
+  is cited to Operating Expenses, p. 27, whose only "15%" is a different
+  figure. Found by the pre-submission review. The prompt now asks to cite
+  the passage that states a figure, not one that merely contains the same
+  number, and to label any inference "My reading"; nothing checks this
+  automatically yet (see Not yet built).
 - **A calculation can skip the calculator.** In the query 2 example,
   "about three-quarters of Apple's sales are hardware" was worked out
   without it. It is right (355,533 / 478,834 = 74.3%), but the prompt's

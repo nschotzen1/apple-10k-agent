@@ -1,0 +1,13 @@
+# Lint settings, so `ruff check src tests` sorts imports the way Python 3.11 sees them.
+target-version = "py311"
+src = ["src", "tests"]
+# The width the code is written to; import lists wrap only past it.
+line-length = 130
+
+[lint]
+# pyflakes (unused names, undefined names), pycodestyle errors and import
+# order: checks that find real bugs, not style debates.
+select = ["F", "E", "I"]
+# Line length is left to the writer: long filing sentences in tests read
+# better unbroken.
+ignore = ["E501"]
