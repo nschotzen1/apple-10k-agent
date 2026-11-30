@@ -14,7 +14,7 @@ import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from config import load_settings
+from config import load_settings_or_exit
 from ingestion.chunking.chunker import chunk_blocks
 from ingestion.document_context.cross_references import find_cross_references
 from ingestion.chunking.filing_chunk import Chunk
@@ -82,7 +82,7 @@ def main(argv: list[str]) -> None:
         sys.exit(f"No filing at {arguments.filing_path}.")
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    settings = load_settings()
+    settings = load_settings_or_exit()
     try:
         vector_store, embedding_model = connect_vector_store(settings.vector_db.qdrant_url, settings.embedding.model)
     except VectorStoreSetupError as error:

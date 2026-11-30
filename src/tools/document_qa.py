@@ -133,12 +133,12 @@ class ReadSubsection:
         return ToolResult("\n".join([heading] + [_body(part) for part in parts]) + _refers_to(references))
 
     def _find_title(self, item: str, requested: str) -> str | None:
-        """The exact title, or the only title that starts with what was asked."""
+        """The exact title, or the only title that starts with what was asked, up to a word's end."""
         titles = [stored.chunk.subsection for stored in _first_parts_of_subsections(self._vector_store, item)]
         if requested in titles:
             return requested
         wanted = _comparable(requested)
-        matches = [title for title in titles if _comparable(title).startswith(wanted)]
+        matches = [title for title in titles if _starts_with_whole_words(_comparable(title), wanted)]
         return matches[0] if len(matches) == 1 else None
 
 
@@ -170,15 +170,21 @@ def _first_parts_of_subsections(vector_store: VectorStore, item: str) -> list[St
     return unique_first_parts
 
 
-def _item_or_none(requested: str | None) -> str | None:
+def _item_or_none(requested: str | int | None) -> str | None:
     return _item(requested) if requested else None
 
 
-def _item(requested: str) -> str:
-    match = ITEM_PATTERN.match(requested.strip())
+def _item(requested: str | int) -> str:
+    # str(): the model has sent an Item as a number (8), meaning "8".
+    match = ITEM_PATTERN.match(str(requested).strip())
     if not match:
         raise InvalidItemError(f'{requested!r} is not an Item number; use e.g. "1A" or "7".')
     return match.group(1).upper()
+
+
+def _starts_with_whole_words(title: str, start: str) -> bool:
+    # A word boundary after the start: "Note 1" must not match "Note 10".
+    return title.startswith(start) and not title[len(start):len(start) + 1].isalnum()
 
 
 def _comparable(text: str) -> str:

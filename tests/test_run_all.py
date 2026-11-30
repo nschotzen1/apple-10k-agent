@@ -81,7 +81,7 @@ def test_filing_is_indexed_only_when_empty_or_asked(monkeypatch, chunks_stored, 
     monkeypatch.setattr(run_all, "connect_vector_store", lambda url, model: (FakeStore(chunks_stored), "model"))
     monkeypatch.setattr(run_all, "_index_filing", lambda store, model: indexed.append(True))
 
-    run_all.index_if_needed(run_all.load_settings(), reindex)
+    run_all.index_if_needed(run_all.load_settings_or_exit(), reindex)
 
     assert indexed == ([True] if should_index else [])
 

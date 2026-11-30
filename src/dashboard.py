@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, urlparse
 
 from dotenv import load_dotenv
 
-from config import Settings, load_settings
+from config import Settings, load_settings_or_exit
 from monitoring.trace_summary import describe_setup, question_timeline, read_trace, summarize_question, summarize_traces
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -87,7 +87,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     arguments = parser.parse_args()
     load_dotenv()  # only to show whether each API key is set
-    server = DashboardServer(arguments.port, arguments.traces.resolve(), load_settings(), dict(os.environ))
+    server = DashboardServer(arguments.port, arguments.traces.resolve(), load_settings_or_exit(), dict(os.environ))
     print(f"Dashboard on http://127.0.0.1:{arguments.port} (reading {arguments.traces}); Ctrl+C to stop.")
     try:
         server.serve_forever()

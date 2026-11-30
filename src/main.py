@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 
 from agent import Agent
 from agent_events import AgentEvent, AnswerGiven, EventListener, ModelCalled, ToolCalled
-from config import Settings, load_settings
+from config import Settings, load_settings_or_exit
 from llm_clients.anthropic_client import AnthropicClient, anthropic_sdk_client
 from llm_clients.llm_client import LLMUnavailableError
 from tools.registry import build_tools
@@ -63,7 +63,7 @@ def main(argv: list[str]) -> None:
     load_dotenv(PROJECT_ROOT / ".env")
     trace_log = TraceLog(TRACE_DIRECTORY)
     try:
-        agent = build_agent(load_settings(), listeners=[print_event, trace_log])
+        agent = build_agent(load_settings_or_exit(), listeners=[print_event, trace_log])
     except SetupError as error:
         sys.exit(f"Setup problem: {error}")
 
@@ -117,7 +117,10 @@ def build_agent(settings: Settings, listeners: list[EventListener]) -> Agent:
         llm_client.check_model_supports_effort()
     except (LLMUnavailableError, ValueError) as error:
         raise SetupError(str(error)) from error
-    tools = build_tools(settings.tools.enabled, vector_store, tavily_client_from_environment())
+    try:
+        tools = build_tools(settings.tools.enabled, vector_store, tavily_client_from_environment())
+    except ValueError as error:  # an unknown tool name in config.toml
+        raise SetupError(str(error)) from error
     return Agent(llm_client, tools, load_system_prompt(date.today()), settings.agent, listeners)
 
 

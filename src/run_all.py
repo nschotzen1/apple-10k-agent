@@ -23,7 +23,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 import main as cli
-from config import Settings, load_settings
+from config import Settings, load_settings_or_exit
 from dashboard import DEFAULT_PORT, DEFAULT_TRACES, DashboardServer
 from ingest import ingest_filing
 from vector_db.connection import VectorStoreSetupError, connect_vector_store
@@ -44,7 +44,7 @@ SECONDS_BETWEEN_CHECKS = 1
 def main(argv: list[str]) -> None:
     arguments = _parse_arguments(argv)
     load_dotenv(PROJECT_ROOT / ".env")
-    settings = load_settings()
+    settings = load_settings_or_exit()
 
     ensure_qdrant(settings.vector_db.qdrant_url, arguments.start_docker)
     index_if_needed(settings, arguments.reindex)

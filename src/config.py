@@ -4,6 +4,7 @@ Secrets (API keys) are not here: they come from environment variables / .env.
 Settings are added as each feature needs them, not up front.
 """
 
+import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -56,17 +57,33 @@ class Settings:
     agent: AgentSettings
 
 
+class SettingsError(Exception):
+    """config.toml is missing or wrong; the message names what to fix."""
+
+
 def load_settings(config_path: Path = CONFIG_PATH) -> Settings:
     if not config_path.exists():
-        raise FileNotFoundError(f"No settings file at {config_path}; copy config.toml from the repository.")
-    with config_path.open("rb") as config_file:
-        raw_settings = tomllib.load(config_file)
+        raise SettingsError(f"No settings file at {config_path}; copy config.toml from the repository.")
+    try:
+        with config_path.open("rb") as config_file:
+            raw_settings = tomllib.load(config_file)
+    except tomllib.TOMLDecodeError as error:
+        raise SettingsError(f"{config_path} is not valid TOML: {error}.") from error
 
     embedding = EmbeddingSettings(model=_required(raw_settings, "embedding", "model"))
     vector_db = VectorDbSettings(qdrant_url=_required(raw_settings, "vector_db", "qdrant_url"))
     tools = ToolSettings(enabled=_required(raw_settings, "tools", "enabled"))
     agent = _agent_settings(raw_settings)
     return Settings(embedding=embedding, vector_db=vector_db, tools=tools, agent=agent)
+
+
+def load_settings_or_exit(config_path: Path = CONFIG_PATH) -> Settings:
+    """For the command-line entry points: a settings problem ends the program
+    with its one-line message instead of a traceback."""
+    try:
+        return load_settings(config_path)
+    except SettingsError as error:
+        sys.exit(f"Setup problem: {error}")
 
 
 def _agent_settings(raw_settings: dict) -> AgentSettings:
@@ -83,7 +100,7 @@ def _agent_settings(raw_settings: dict) -> AgentSettings:
     )
     if agent.model not in prices:
         # Without prices the cost cap cannot work; say so before any question.
-        raise ValueError(f"config.toml has no prices for {agent.model}; add [agent.prices.{agent.model}].")
+        raise SettingsError(f"config.toml has no prices for {agent.model}; add [agent.prices.{agent.model}].")
     return agent
 
 
@@ -93,4 +110,4 @@ def _required(raw_settings: dict, table: str, key: str):
     try:
         return raw_settings[table][key]
     except KeyError:
-        raise ValueError(f"Missing setting {table}.{key} in config.toml.") from None
+        raise SettingsError(f"Missing setting {table}.{key} in config.toml.") from None

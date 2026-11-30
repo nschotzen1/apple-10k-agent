@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from config import CONFIG_PATH, ModelPrices, load_settings
+from config import CONFIG_PATH, ModelPrices, SettingsError, load_settings, load_settings_or_exit
 
 
 def write_config(tmp_path: Path, text: str) -> Path:
@@ -71,17 +71,31 @@ def test_agent_settings_and_prices_are_read(tmp_path):
 def test_model_without_prices_is_rejected_at_startup(tmp_path):
     config_path = write_config(tmp_path, VALID_CONFIG.replace('model = "claude-opus-5-5"', 'model = "claude-sonnet-5-5"'))
 
-    with pytest.raises(ValueError, match="no prices for claude-sonnet-5-5"):
+    with pytest.raises(SettingsError, match="no prices for claude-sonnet-5-5"):
         load_settings(config_path)
 
 
 def test_missing_setting_is_named_in_the_error(tmp_path):
     config_path = write_config(tmp_path, VALID_CONFIG.replace('qdrant_url = "http://localhost:6333"\n', ""))
 
-    with pytest.raises(ValueError, match="vector_db.qdrant_url"):
+    with pytest.raises(SettingsError, match="vector_db.qdrant_url"):
         load_settings(config_path)
 
 
 def test_missing_config_file_says_where_it_looked(tmp_path):
-    with pytest.raises(FileNotFoundError, match="config.toml"):
+    with pytest.raises(SettingsError, match="config.toml"):
         load_settings(tmp_path / "config.toml")
+
+
+def test_config_that_is_not_valid_toml_is_a_settings_error(tmp_path):
+    config_path = write_config(tmp_path, "[agent\nmodel = ")
+
+    with pytest.raises(SettingsError, match="not valid TOML"):
+        load_settings(config_path)
+
+
+def test_entry_points_turn_a_settings_problem_into_one_line(tmp_path):
+    with pytest.raises(SystemExit) as exit_info:
+        load_settings_or_exit(tmp_path / "config.toml")
+
+    assert str(exit_info.value).startswith("Setup problem: No settings file")

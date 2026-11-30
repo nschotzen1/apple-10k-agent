@@ -259,3 +259,25 @@ def test_reading_a_subsection_lists_its_references_once_at_the_end():
 
     assert result.count("Refers to:") == 1
     assert result.endswith("Refers to: Item 1A; Item 8, Note 8 – Income Taxes")
+
+
+def test_item_sent_as_a_number_is_read_like_the_same_text(store):
+    # The model has sent 8 rather than "8"; it means the same Item.
+    result = Search10k(store).run({"query": "gross margin", "item": 7})
+
+    assert not result.is_error
+    assert store.filters[-1].item == "7"
+
+
+def test_note_1_reads_note_1_not_notes_10_and_up():
+    # "Note 1" is also the start of "Note 10"; a match must end at a word boundary.
+    financial_statements = "Item 8. Financial Statements and Supplementary Data"
+    notes = FakeVectorStore([
+        chunk(0, "Basis of presentation.", section=financial_statements, subsection="Note 1 – Summary of Significant Accounting Policies", risk_category=None),
+        chunk(1, "Commitments.", section=financial_statements, subsection="Note 10 – Commitments, Contingencies and Supply Concentrations", risk_category=None),
+    ])
+
+    result = ReadSubsection(notes).run({"item": "8", "subsection": "Note 1"})
+
+    assert not result.is_error
+    assert "Basis of presentation." in result.content

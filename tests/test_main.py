@@ -1,9 +1,11 @@
+from dataclasses import replace
 from datetime import date
 
 import pytest
 
 from agent_events import AnswerGiven, ModelCalled, QuestionAsked, ToolCalled
 from llm_clients.llm_client import TokenUsage
+from config import load_settings
 import main as cli
 from main import describe_event, load_system_prompt
 
@@ -125,3 +127,22 @@ def test_answer_is_kept_when_no_trace_could_be_written(capsys, tmp_path):
 
 def test_item_sent_as_a_number_still_names_its_section():
     assert tool_line("list_10k_subsections", {"item": 8}) == "[Tool: Document QA - Listing the topics in Financial Statements]"
+
+
+def test_unknown_tool_in_config_is_a_setup_problem_not_a_traceback(monkeypatch):
+    class ReadyClient:
+        def __init__(self, *arguments, **keywords):
+            pass
+
+        def check_model_supports_effort(self):
+            pass
+
+    settings = load_settings()
+    settings = replace(settings, tools=replace(settings.tools, enabled=["search_10k", "serch_web"]))
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr(cli, "_connect_vector_store", lambda settings: None)
+    monkeypatch.setattr(cli, "AnthropicClient", ReadyClient)
+    monkeypatch.setattr(cli, "anthropic_sdk_client", lambda: None)
+
+    with pytest.raises(cli.SetupError, match="serch_web"):
+        cli.build_agent(settings, listeners=[])
