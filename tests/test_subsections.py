@@ -100,6 +100,32 @@ def test_repeated_company_name_heading_does_not_start_a_subsection():
     assert [block.subsection for block in labelled] == ["CONSOLIDATED BALANCE SHEETS"] * 3
 
 
+
+def test_heading_right_before_a_new_unit_belongs_to_that_unit():
+    # Each statement page opens with "Apple Inc." above the statement's
+    # title; it must not stretch the previous statement onto this page.
+    blocks = [
+        heading("CONSOLIDATED STATEMENTS OF OPERATIONS", FINANCIAL_STATEMENTS),
+        paragraph("Net income", FINANCIAL_STATEMENTS),
+        heading("Apple Inc.", FINANCIAL_STATEMENTS),
+        heading("CONSOLIDATED BALANCE SHEETS", FINANCIAL_STATEMENTS),
+    ]
+
+    labelled = label_subsections(blocks, heading_roles={})
+
+    assert [block.subsection for block in labelled] == [
+        "CONSOLIDATED STATEMENTS OF OPERATIONS",
+        "CONSOLIDATED STATEMENTS OF OPERATIONS",
+        "CONSOLIDATED BALANCE SHEETS",
+        "CONSOLIDATED BALANCE SHEETS",
+    ]
+
+
+def test_income_statement_ends_on_its_own_page(labelled_blocks):
+    pages = {block.page_label for block in labelled_blocks if block.subsection == "CONSOLIDATED STATEMENTS OF OPERATIONS"}
+
+    assert pages == {"32"}
+
 def test_subsection_does_not_carry_into_the_next_section():
     blocks = [
         heading("Note 14 – Segment Information", FINANCIAL_STATEMENTS),
